@@ -1,0 +1,14 @@
+Most reminder apps buzz once, get ignored, and politely give up on you. Remind Until Done takes it personally.
+
+It’s a fast, completely offline app built for how real life actually goes. Set a reminder for 7:00 PM and miraculously finish early? Mark it done and it’ll stay quiet for the rest of the day. Get distracted and swipe the alert away? No problem—it’ll keep tapping you on the shoulder every 15 minutes, 30 minutes, or hour until you actually do the thing (with quiet hours so it doesn’t ruin your sleep, and optional alarm escalation for the stuff you really can’t mess up).
+
+Got a random shower thought, a quick checklist, or a PDF you swear you’ll read later? Toss it into the Inbox in two seconds via the share menu, home-screen widget, or Quick Settings tile. Attach files or links with a little note about where you left off, preview PDFs and images right inside the app, and schedule them whenever you're ready—including habits that repeat N days after you actually finish them.
+
+Features:
+• Inbox & Reminders: Capture ideas fast, convert to scheduled reminders in one tap.
+• Smart Retry & Early Completion: Cancels today's alarm if done early; keeps nagging if missed or swiped away.
+• Quiet Hours & Max Retries: Stops nagging overnight or resumes when quiet hours end.
+• Home Screen Widget & Quick Settings Tile: Mark tasks done or capture notes from anywhere.
+• Checklists & Smart Repeats: Subtasks, daily, custom weekdays, monthly, and N days after completion.
+• Read Later & Built-In Viewer: Save internal file copies or web links with "Where I left off" notes and preview PDFs, images, and text files inside the app.
+• 100% Offline: Zero internet permission, no accounts, no ads, plus manual and automatic daily local .zip backups.

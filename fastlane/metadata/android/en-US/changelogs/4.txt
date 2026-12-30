@@ -1,0 +1,3 @@
+- Added full Hindi (हिन्दी) language support across the app, notifications, and home-screen widget
+- Added an in-app Language switcher (System Default, English, हिन्दी) in Settings
+- Release-signed APK build support for FOSS app stores
