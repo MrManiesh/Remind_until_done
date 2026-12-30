@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.2">
-    <img src="https://img.shields.io/badge/Version-v1.2.0-FF5A36?style=for-the-badge" alt="Version v1.2.0" />
+  <a href="https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.3">
+    <img src="https://img.shields.io/badge/Version-v1.3.0-FF5A36?style=for-the-badge" alt="Version v1.3.0" />
   </a>
   <img src="https://img.shields.io/badge/100%25%20Offline-Zero%20INTERNET-12B896?style=for-the-badge" alt="100% Offline" />
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--34)-18181B?style=for-the-badge" alt="Android 8.0+" />
-  <a href="https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.2">
-    <img src="https://img.shields.io/badge/Download-APK%20v1.2-F59E0B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  <a href="https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.3">
+    <img src="https://img.shields.io/badge/Download-APK%20v1.3-F59E0B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
 </p>
 
