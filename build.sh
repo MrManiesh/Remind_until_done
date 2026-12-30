@@ -41,8 +41,8 @@ aapt2 link \
     --java "$GEN_DIR" \
     --min-sdk-version 26 \
     --target-sdk-version 34 \
-    --version-code 1 \
-    --version-name "1.0.0" \
+    --version-code 2 \
+    --version-name "1.1.0" \
     -R "$RES_ZIP_DIR/res.zip" \
     --auto-add-overlay
 

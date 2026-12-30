@@ -41,6 +41,7 @@ public final class BackupJsonCodec {
         settingsObj.put("resumeAfterQuietHours", bundle.settings.resumeAfterQuietHours);
         settingsObj.put("maxRetryCount", bundle.settings.maxRetryCount);
         settingsObj.put("themeMode", bundle.settings.themeMode);
+        settingsObj.put("keepAliveNotificationEnabled", bundle.settings.keepAliveNotificationEnabled);
         root.put("settings", settingsObj);
 
         JSONArray tagsArr = new JSONArray();
@@ -129,6 +130,8 @@ public final class BackupJsonCodec {
             bundle.settings.resumeAfterQuietHours = settingsObj.optBoolean("resumeAfterQuietHours", false);
             bundle.settings.maxRetryCount = settingsObj.optInt("maxRetryCount", 6);
             bundle.settings.themeMode = settingsObj.optInt("themeMode", AppSettings.THEME_SYSTEM);
+            bundle.settings.keepAliveNotificationEnabled =
+                    settingsObj.optBoolean("keepAliveNotificationEnabled", true);
         }
 
         JSONArray tagsArr = root.optJSONArray("tags");

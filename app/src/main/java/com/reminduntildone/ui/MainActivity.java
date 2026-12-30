@@ -439,11 +439,17 @@ public class MainActivity extends Activity {
     }
 
     private void updatePermissionBanner() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        boolean batteryExempt = pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+
         if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.hasNotificationPermission(this)) {
-            permissionText.setText("Notifications are disabled. Enable them so reminders can alert you.");
+            permissionText.setText("Notifications are disabled. Enable them so reminders & the keep-alive guard work.");
             permissionBanner.setVisibility(View.VISIBLE);
         } else if (!AlarmScheduler.canScheduleExact(this)) {
             permissionText.setText("Exact alarms are restricted. Allow exact alarms for reliable nagging retries.");
+            permissionBanner.setVisibility(View.VISIBLE);
+        } else if (!batteryExempt) {
+            permissionText.setText("Battery optimization may kill background reminders. Set battery to Unrestricted.");
             permissionBanner.setVisibility(View.VISIBLE);
         } else {
             permissionBanner.setVisibility(View.GONE);
@@ -451,12 +457,28 @@ public class MainActivity extends Activity {
     }
 
     private void handlePermissionFix() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        boolean batteryExempt = pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+
         if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.hasNotificationPermission(this)) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
         } else if (Build.VERSION.SDK_INT >= 31 && !AlarmScheduler.canScheduleExact(this)) {
             Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
             i.setData(Uri.parse("package:" + getPackageName()));
             startActivity(i);
+        } else if (!batteryExempt) {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIF_PERM) {
+            com.reminduntildone.service.KeepAliveService.sync(this);
+            updatePermissionBanner();
         }
     }
 
@@ -465,6 +487,7 @@ public class MainActivity extends Activity {
         attachMap = repo.getAttachmentsGroupedByItem();
         rebuildTagChips();
         refreshListOnly();
+        com.reminduntildone.service.KeepAliveService.sync(this);
     }
 
     private void rebuildTagChips() {

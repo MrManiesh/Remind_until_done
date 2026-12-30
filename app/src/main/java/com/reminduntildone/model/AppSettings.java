@@ -13,4 +13,5 @@ public class AppSettings {
     public boolean resumeAfterQuietHours = false; // false = stop retrying for the night
     public int maxRetryCount = 6; // 0 = unlimited
     public int themeMode = THEME_SYSTEM;
+    public boolean keepAliveNotificationEnabled = true;
 }

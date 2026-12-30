@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.reminduntildone.service.KeepAliveService;
+
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -15,6 +17,7 @@ public class BootReceiver extends BroadcastReceiver {
                 || AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)) {
             NotificationHelper.ensureChannels(context);
             AlarmScheduler.rescheduleAll(context, true);
+            KeepAliveService.sync(context);
         }
     }
 }

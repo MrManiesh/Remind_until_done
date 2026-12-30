@@ -69,6 +69,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             }
 
             NotificationHelper.showReminderNotification(context, res.item, isRetry);
+            com.reminduntildone.service.KeepAliveService.sync(context);
 
             Intent uiRefresh = new Intent(RemindApp.ACTION_DATA_CHANGED);
             uiRefresh.setPackage(context.getPackageName());

@@ -75,6 +75,8 @@ public class ReminderActionReceiver extends BroadcastReceiver {
             }
         }
 
+        com.reminduntildone.service.KeepAliveService.sync(context);
+
         Intent uiRefresh = new Intent(RemindApp.ACTION_DATA_CHANGED);
         uiRefresh.setPackage(context.getPackageName());
         context.sendBroadcast(uiRefresh);

@@ -20,6 +20,7 @@ import com.reminduntildone.model.Attachment;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
 import com.reminduntildone.ui.MainActivity;
+import com.reminduntildone.ui.QuickAddActivity;
 
 import java.time.ZoneId;
 import java.util.List;
@@ -27,6 +28,8 @@ import java.util.List;
 public final class NotificationHelper {
     public static final String CHANNEL_PRIMARY = "reminders_primary";
     public static final String CHANNEL_RETRY = "reminders_retry";
+    public static final String CHANNEL_KEEP_ALIVE = "reminders_keep_alive";
+    public static final int KEEP_ALIVE_NOTIF_ID = 1001;
 
     private NotificationHelper() {}
 
@@ -55,6 +58,79 @@ public final class NotificationHelper {
         retry.enableLights(true);
         retry.setLightColor(Color.parseColor("#D97706"));
         nm.createNotificationChannel(retry);
+
+        NotificationChannel keepAlive = new NotificationChannel(
+                CHANNEL_KEEP_ALIVE,
+                "Background Guard (Keep Alive)",
+                NotificationManager.IMPORTANCE_LOW
+        );
+        keepAlive.setDescription("Silent permanent notification to keep offline reminders active");
+        keepAlive.enableVibration(false);
+        keepAlive.setSound(null, null);
+        keepAlive.setShowBadge(false);
+        nm.createNotificationChannel(keepAlive);
+    }
+
+    public static Notification buildKeepAliveNotification(Context context) {
+        ensureChannels(context);
+        ReminderRepository repo = ReminderRepository.getInstance(context);
+        List<ReminderItem> active = repo.getActiveReminders(null, 0L);
+
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        ReminderItem nextItem = null;
+        int naggingCount = 0;
+        for (ReminderItem item : active) {
+            if (item.isActiveNotification) naggingCount++;
+            if (nextItem == null && item.nextTriggerAt > 0) {
+                nextItem = item;
+            }
+        }
+
+        String title = active.isEmpty()
+                ? "Until Done · Guard Active"
+                : "Until Done · " + active.size() + (active.size() == 1 ? " active reminder" : " active reminders");
+
+        String body;
+        if (naggingCount > 0) {
+            body = naggingCount + (naggingCount == 1 ? " reminder waiting to be marked Done" : " reminders waiting to be marked Done");
+        } else if (nextItem != null) {
+            body = "Next: " + nextItem.title + " (" + RecurrenceEngine.formatTrigger(nextItem.nextTriggerAt, now, zone) + ")";
+        } else {
+            body = "Offline guard active · Tap Quick Add to capture anytime";
+        }
+
+        Intent openMain = new Intent(context, MainActivity.class);
+        openMain.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentPi = PendingIntent.getActivity(
+                context,
+                501,
+                openMain,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Intent quickAdd = new Intent(context, QuickAddActivity.class);
+        quickAdd.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent quickAddPi = PendingIntent.getActivity(
+                context,
+                502,
+                quickAdd,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        return new Notification.Builder(context, CHANNEL_KEEP_ALIVE)
+                .setSmallIcon(R.drawable.ic_notif_bell)
+                .setColor(0xFFFF5A36)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setContentIntent(contentPi)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .addAction(new Notification.Action.Builder(
+                        R.drawable.ic_tile_add, "Quick Add", quickAddPi).build())
+                .build();
     }
 
     public static boolean hasNotificationPermission(Context context) {

@@ -47,6 +47,8 @@ public class SettingsActivity extends Activity {
     private LinearLayout retryRow;
     private LinearLayout snoozeRow;
     private Switch quietSwitch;
+    private Switch keepAliveSwitch;
+    private TextView batteryOptBtn;
     private TextView quietStartBtn;
     private TextView quietEndBtn;
     private Switch resumeQuietSwitch;
@@ -239,13 +241,54 @@ public class SettingsActivity extends Activity {
         tagsCard.addView(tagsList);
         body.addView(tagsCard);
 
-        // 5. System & Quick Settings Tile Info
+        // 5. System, Background Keep-Alive & Battery Protection
         LinearLayout sysCard = makeCard();
-        sysCard.addView(makeSectionTitle("System Permissions & Quick Settings Tile"));
+        sysCard.addView(makeSectionTitle("Background Keep-Alive & Permissions"));
+
+        LinearLayout kaRow = new LinearLayout(this);
+        kaRow.setOrientation(LinearLayout.HORIZONTAL);
+        kaRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout kaCol = new LinearLayout(this);
+        kaCol.setOrientation(LinearLayout.VERTICAL);
+        TextView kaTitle = new TextView(this);
+        kaTitle.setText("Permanent Guard Notification");
+        kaTitle.setTextSize(14.5f);
+        kaTitle.setTextColor(UiTheme.textPrimary(this));
+        kaCol.addView(kaTitle);
+        TextView kaSub = new TextView(this);
+        kaSub.setText("Keeps a silent ongoing notification in the panel so Android/OEM killers keep the app awake");
+        kaSub.setTextSize(12f);
+        kaSub.setTextColor(UiTheme.textSecondary(this));
+        kaCol.addView(kaSub);
+        kaRow.addView(kaCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        keepAliveSwitch = new Switch(this);
+        keepAliveSwitch.setOnCheckedChangeListener((b, checked) -> {
+            settings.keepAliveNotificationEnabled = checked;
+            SettingsStore.save(this, settings);
+            com.reminduntildone.service.KeepAliveService.sync(this);
+        });
+        kaRow.addView(keepAliveSwitch);
+        sysCard.addView(kaRow);
+
+        batteryOptBtn = new TextView(this);
+        batteryOptBtn.setTextSize(13.5f);
+        batteryOptBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        batteryOptBtn.setGravity(Gravity.CENTER);
+        batteryOptBtn.setPadding(UiTheme.dp(this, 12), UiTheme.dp(this, 10), UiTheme.dp(this, 12), UiTheme.dp(this, 10));
+        LinearLayout.LayoutParams bolp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bolp.topMargin = UiTheme.dp(this, 12);
+        batteryOptBtn.setOnClickListener(v -> requestBatteryExemption());
+        sysCard.addView(batteryOptBtn, bolp);
+
         permStatusTv = new TextView(this);
-        permStatusTv.setTextSize(13f);
+        permStatusTv.setTextSize(12.5f);
         permStatusTv.setTextColor(UiTheme.textSecondary(this));
-        sysCard.addView(permStatusTv);
+        LinearLayout.LayoutParams pslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pslp.topMargin = UiTheme.dp(this, 10);
+        sysCard.addView(permStatusTv, pslp);
 
         TextView tileTip = new TextView(this);
         tileTip.setText("Tip: Edit your Android Quick Settings shade and drag \"Quick Capture\" into your tiles to add notes from anywhere on your phone.");
@@ -348,6 +391,7 @@ public class SettingsActivity extends Activity {
         refreshRetryChips();
         refreshSnoozeChips();
         quietSwitch.setChecked(settings.quietHoursEnabled);
+        keepAliveSwitch.setChecked(settings.keepAliveNotificationEnabled);
         resumeQuietSwitch.setChecked(settings.resumeAfterQuietHours);
         refreshQuietUi();
         refreshMaxRetryChips();
@@ -505,10 +549,34 @@ public class SettingsActivity extends Activity {
     private void refreshPermStatus() {
         boolean notifOk = NotificationHelper.hasNotificationPermission(this);
         boolean exactOk = AlarmScheduler.canScheduleExact(this);
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        boolean batteryExempt = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+
+        if (batteryExempt) {
+            batteryOptBtn.setText("Battery Optimization: Unrestricted (Active)");
+            batteryOptBtn.setTextColor(UiTheme.teal(this));
+            batteryOptBtn.setBackground(UiTheme.cardDrawable(this, UiTheme.tealSoft(this), UiTheme.teal(this), 12));
+        } else {
+            batteryOptBtn.setText("Disable Battery Optimization (Recommended)");
+            batteryOptBtn.setTextColor(0xFFFFFFFF);
+            batteryOptBtn.setBackground(UiTheme.rippleCard(this, UiTheme.primary(this), 0, 12));
+        }
+
         String msg = "Notifications: " + (notifOk ? "Allowed" : "Denied")
                 + " · Exact Alarms: " + (exactOk ? "Allowed" : "Restricted")
-                + " · Internet Permission: None (100% Offline)";
+                + " · Battery: " + (batteryExempt ? "Unrestricted" : "Optimized")
+                + " · Internet: None";
         permStatusTv.setText(msg);
+    }
+
+    private void requestBatteryExemption() {
+        Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        i.setData(Uri.parse("package:" + getPackageName()));
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        }
     }
 
     private void launchExport() {

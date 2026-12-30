@@ -269,6 +269,7 @@ public class QuickAddActivity extends Activity {
         if (!saved.isInbox) {
             AlarmScheduler.scheduleItemAlarms(this, saved);
         }
+        com.reminduntildone.service.KeepAliveService.sync(this);
         Intent uiRefresh = new Intent(RemindApp.ACTION_DATA_CHANGED);
         uiRefresh.setPackage(getPackageName());
         sendBroadcast(uiRefresh);

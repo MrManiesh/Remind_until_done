@@ -776,6 +776,7 @@ public class ItemEditorActivity extends Activity {
         } else {
             AlarmScheduler.scheduleItemAlarms(this, saved);
         }
+        com.reminduntildone.service.KeepAliveService.sync(this);
         sendRefreshBroadcast();
         finish();
     }
