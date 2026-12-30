@@ -85,16 +85,6 @@ A completely offline Android app for personal reminders, quick idea capture, and
 
 ---
 
-## Versions & Releases
-
-| Version | Release | Highlights |
-| :--- | :--- | :--- |
-| ![v1.2.0](https://img.shields.io/badge/v1.2.0-FF5A36?style=flat-square) | [**Release v1.2**](https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.2) | **All-In-One Power Upgrade**: Resizable Home Screen Widget with 1-tap `Done` & `+ Quick Add`; interactive Checklists/Subtasks; **Monthly** & **N Days After Completion** repeats; **Urgent Alarm Escalation** (`USAGE_ALARM` + wake alert); **Daily Morning Digest** & **Re-alert on Phone Unlock**; flexible **Defer** picker (`15m`, `1h`, `Tonight`, `Tomorrow`, `Weekend`); built-in **Image / Text / PDF Reader** with *"Where I left off"* bar; and **Automatic Local Folder Backups**. |
-| ![v1.1.0](https://img.shields.io/badge/v1.1.0-F59E0B?style=flat-square) | [**Release v1.1**](https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.1) | **Keep-Alive Guard & Battery Protection**: Silent ongoing Foreground Service notification (`KeepAliveService`) with active reminder summary & **Quick Add** action; `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 1-tap exemption; reboot & task-removal resync; Settings toggle & backup support; Option 1 neo-brutalist theme & Light/Dark mode. |
-| ![v1.0.0](https://img.shields.io/badge/v1.0.0-12B896?style=flat-square) | [**Release v1.0**](https://github.com/MrManiesh/Remind_until_done/releases/tag/v1.0) | **Initial Release**: Inbox & Reminders; Early Completion; persistent retry/nagging with Quiet Hours & max-retry guardrails; Mark Done / Snooze / Tomorrow notification actions; Sticky toggle; Reboot persistence; Share Sheet & Quick Settings Tile; Local Copy/Reference attachments with "Where I left off" notes; Color tags, search, history & single-file `.zip` backup/restore. |
-
----
-
 ## Core Features
 
 ### 1. Two Main Sections: Inbox & Reminders
