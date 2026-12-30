@@ -19,6 +19,12 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=remind-until-done">
+    <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180" />
+  </a>
+</p>
+
 > **Most reminder apps buzz once, get ignored, and politely give up on you. Remind Until Done takes it personally.**
 
 It’s a fast, completely offline app built for how real life actually goes. Set a reminder for 7:00 PM and miraculously finish early? Mark it done and it’ll stay quiet for the rest of the day. Get distracted and swipe the alert away? No problem—it’ll keep tapping you on the shoulder every 15 minutes, 30 minutes, or hour until you actually do the thing (with quiet hours so it doesn’t ruin your sleep, and optional alarm escalation for the stuff you really can’t mess up).
