@@ -33,6 +33,7 @@ import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.alarm.NotificationHelper;
+import com.reminduntildone.data.AttachmentStorage;
 import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.data.SettingsStore;
 import com.reminduntildone.logic.RecurrenceEngine;
@@ -44,6 +45,7 @@ import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.CompletionRecord;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
+import com.reminduntildone.service.KeepAliveService;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -60,6 +62,7 @@ public class MainActivity extends Activity {
 
     private ReminderRepository repo;
     private int appliedThemeMode;
+    private int appliedLanguageMode;
     private int currentTab = TAB_REMINDERS;
     private long selectedTagId = 0L;
     private String searchQuery = "";
@@ -96,9 +99,15 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         UiTheme.applyActivityTheme(this, false);
         appliedThemeMode = SettingsStore.getThemeMode(this);
+        appliedLanguageMode = SettingsStore.getLanguageMode(this);
         super.onCreate(savedInstanceState);
         repo = ReminderRepository.getInstance(this);
 
@@ -131,7 +140,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (SettingsStore.getThemeMode(this) != appliedThemeMode) {
+        if (SettingsStore.getThemeMode(this) != appliedThemeMode
+                || SettingsStore.getLanguageMode(this) != appliedLanguageMode) {
             recreate();
             return;
         }
@@ -171,39 +181,38 @@ public class MainActivity extends Activity {
 
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams titleColLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleCol.setLayoutParams(titleColLp);
+        titleCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView appTitle = new TextView(this);
-        appTitle.setText("Until Done");
+        appTitle.setText(R.string.launcher_label);
         appTitle.setTextSize(21f);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
         appTitle.setTextColor(UiTheme.textPrimary(this));
         titleCol.addView(appTitle);
 
         TextView tagline = new TextView(this);
-        tagline.setText("Offline reminders that don't give up.");
+        tagline.setText(R.string.tagline);
         tagline.setTextSize(12f);
         tagline.setTextColor(UiTheme.textSecondary(this));
         titleCol.addView(tagline);
         topBar.addView(titleCol);
 
-        ImageButton themeBtn = makeIconButton(R.drawable.ic_theme, "Switch Light / Dark Mode");
+        ImageButton themeBtn = makeIconButton(R.drawable.ic_theme, getString(R.string.set_appearance));
         themeBtn.setOnClickListener(v -> toggleThemeMode());
         topBar.addView(themeBtn);
 
-        ImageButton searchBtn = makeIconButton(R.drawable.ic_search, "Search");
+        ImageButton searchBtn = makeIconButton(R.drawable.ic_search, getString(R.string.hint_search));
         searchBtn.setOnClickListener(v -> toggleSearch());
         topBar.addView(searchBtn);
 
-        ImageButton settingsBtn = makeIconButton(R.drawable.ic_settings, "Settings");
+        ImageButton settingsBtn = makeIconButton(R.drawable.ic_settings, getString(R.string.title_settings));
         settingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         topBar.addView(settingsBtn);
 
         rootLayout.addView(topBar);
         rootLayout.addView(makeDivider());
 
-        // Search Bar (collapsible)
+        // Search Bar
         searchBarContainer = new LinearLayout(this);
         searchBarContainer.setOrientation(LinearLayout.HORIZONTAL);
         searchBarContainer.setGravity(Gravity.CENTER_VERTICAL);
@@ -212,7 +221,7 @@ public class MainActivity extends Activity {
         searchBarContainer.setVisibility(View.GONE);
 
         searchEt = new EditText(this);
-        searchEt.setHint("Search notes, reminders, attachments...");
+        searchEt.setHint(R.string.hint_search);
         searchEt.setTextSize(14f);
         searchEt.setTextColor(UiTheme.textPrimary(this));
         searchEt.setHintTextColor(UiTheme.textMuted(this));
@@ -230,7 +239,7 @@ public class MainActivity extends Activity {
         searchBarContainer.addView(searchEt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView clearSearchBtn = new TextView(this);
-        clearSearchBtn.setText("Clear");
+        clearSearchBtn.setText(R.string.btn_clear);
         clearSearchBtn.setTextSize(13f);
         clearSearchBtn.setTextColor(UiTheme.primary(this));
         clearSearchBtn.setPadding(UiTheme.dp(this, 10), UiTheme.dp(this, 8), UiTheme.dp(this, 4), UiTheme.dp(this, 8));
@@ -255,7 +264,7 @@ public class MainActivity extends Activity {
         permissionBanner.addView(permissionText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView fixPermBtn = new TextView(this);
-        fixPermBtn.setText("Enable");
+        fixPermBtn.setText(R.string.btn_enable);
         fixPermBtn.setTypeface(Typeface.DEFAULT_BOLD);
         fixPermBtn.setTextSize(13f);
         fixPermBtn.setTextColor(0xFFFFFFFF);
@@ -275,9 +284,9 @@ public class MainActivity extends Activity {
         tagScroll.addView(tagChipsContainer);
         rootLayout.addView(tagScroll);
 
-        // Clear history bar (visible only on History tab when non-empty)
+        // Clear history bar
         clearHistoryBtn = new TextView(this);
-        clearHistoryBtn.setText("Clear Completed History");
+        clearHistoryBtn.setText(R.string.btn_clear_history);
         clearHistoryBtn.setTextSize(13f);
         clearHistoryBtn.setTypeface(Typeface.DEFAULT_BOLD);
         clearHistoryBtn.setTextColor(UiTheme.urgent(this));
@@ -287,7 +296,7 @@ public class MainActivity extends Activity {
         clearHistoryBtn.setOnClickListener(v -> confirmClearHistory());
         rootLayout.addView(clearHistoryBtn);
 
-        // Center FrameLayout (ListView + Empty State + FAB)
+        // Center FrameLayout
         android.widget.FrameLayout contentFrame = new android.widget.FrameLayout(this);
         LinearLayout.LayoutParams frameLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -325,9 +334,9 @@ public class MainActivity extends Activity {
         emptyStateView.addView(emptyBodyTv, ebLp);
         contentFrame.addView(emptyStateView);
 
-        // Floating Fast-Add Button
+        // FAB
         fabBtn = new TextView(this);
-        fabBtn.setText("+ Fast Add");
+        fabBtn.setText(R.string.btn_fast_add);
         fabBtn.setTextSize(15f);
         fabBtn.setTypeface(Typeface.DEFAULT_BOLD);
         fabBtn.setTextColor(0xFFFFFFFF);
@@ -352,9 +361,9 @@ public class MainActivity extends Activity {
         bottomBar.setBackgroundColor(UiTheme.bgBar(this));
         bottomBar.setPadding(UiTheme.dp(this, 8), UiTheme.dp(this, 8), UiTheme.dp(this, 8), UiTheme.dp(this, 10));
 
-        tabInboxBtn = makeBottomTab("Inbox", TAB_INBOX);
-        tabRemindersBtn = makeBottomTab("Reminders", TAB_REMINDERS);
-        tabHistoryBtn = makeBottomTab("History", TAB_HISTORY);
+        tabInboxBtn = makeBottomTab(getString(R.string.tab_inbox), TAB_INBOX);
+        tabRemindersBtn = makeBottomTab(getString(R.string.tab_reminders), TAB_REMINDERS);
+        tabHistoryBtn = makeBottomTab(getString(R.string.tab_history), TAB_HISTORY);
 
         bottomBar.addView(tabInboxBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bottomBar.addView(tabRemindersBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -423,7 +432,7 @@ public class MainActivity extends Activity {
         s.themeMode = currentlyDark ? AppSettings.THEME_LIGHT : AppSettings.THEME_DARK;
         SettingsStore.save(this, s);
         Toast.makeText(this,
-                s.themeMode == AppSettings.THEME_DARK ? "Dark Mode" : "Light Mode",
+                getString(s.themeMode == AppSettings.THEME_DARK ? R.string.theme_dark : R.string.theme_light),
                 Toast.LENGTH_SHORT).show();
         recreate();
     }
@@ -445,13 +454,13 @@ public class MainActivity extends Activity {
         boolean batteryExempt = pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
 
         if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.hasNotificationPermission(this)) {
-            permissionText.setText("Notifications are disabled. Enable them so reminders & the keep-alive guard work.");
+            permissionText.setText(R.string.perm_notif_missing);
             permissionBanner.setVisibility(View.VISIBLE);
         } else if (!AlarmScheduler.canScheduleExact(this)) {
-            permissionText.setText("Exact alarms are restricted. Allow exact alarms for reliable nagging retries.");
+            permissionText.setText(R.string.perm_exact_missing);
             permissionBanner.setVisibility(View.VISIBLE);
         } else if (!batteryExempt) {
-            permissionText.setText("Battery optimization may kill background reminders. Set battery to Unrestricted.");
+            permissionText.setText(R.string.perm_battery_restricted);
             permissionBanner.setVisibility(View.VISIBLE);
         } else {
             permissionBanner.setVisibility(View.GONE);
@@ -479,7 +488,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIF_PERM) {
-            com.reminduntildone.service.KeepAliveService.sync(this);
+            KeepAliveService.sync(this);
             updatePermissionBanner();
         }
     }
@@ -490,17 +499,17 @@ public class MainActivity extends Activity {
         checklistMap = repo.getChecklistsGroupedByItem();
         rebuildTagChips();
         refreshListOnly();
-        com.reminduntildone.service.KeepAliveService.sync(this);
+        KeepAliveService.sync(this);
     }
 
     private void rebuildTagChips() {
         tagChipsContainer.removeAllViews();
-        addTagChip(0L, "All", UiTheme.primary(this));
+        addTagChip(0L, getString(R.string.tag_all), UiTheme.primary(this));
         for (Tag tag : repo.getAllTags()) {
             addTagChip(tag.id, tag.name, tag.colorHex);
         }
         TextView addTag = new TextView(this);
-        addTag.setText("+ Tag");
+        addTag.setText(R.string.tag_add_short);
         addTag.setTextSize(12.5f);
         addTag.setTextColor(UiTheme.textSecondary(this));
         addTag.setBackground(UiTheme.cardDrawable(this, UiTheme.bgCard(this), UiTheme.borderSubtle(this), 16));
@@ -542,32 +551,35 @@ public class MainActivity extends Activity {
 
         int inboxCount = repo.getInboxItems(null, 0L).size();
         int remCount = repo.getActiveReminders(null, 0L).size();
-        tabInboxBtn.setText(inboxCount > 0 ? "Inbox (" + inboxCount + ")" : "Inbox");
-        tabRemindersBtn.setText(remCount > 0 ? "Reminders (" + remCount + ")" : "Reminders");
+        tabInboxBtn.setText(inboxCount > 0
+                ? getString(R.string.tab_inbox_count, inboxCount)
+                : getString(R.string.tab_inbox));
+        tabRemindersBtn.setText(remCount > 0
+                ? getString(R.string.tab_reminders_count, remCount)
+                : getString(R.string.tab_reminders));
 
         if (currentTab == TAB_INBOX) {
             displayedEntries.addAll(repo.getInboxItems(searchQuery, selectedTagId));
             clearHistoryBtn.setVisibility(View.GONE);
-            emptyTitleTv.setText("Inbox is clear");
-            emptyBodyTv.setText("Tap + Fast Add to capture an idea, note, or \"read later\" file. You can convert any Inbox note into a scheduled Reminder in one tap.");
+            emptyTitleTv.setText(R.string.empty_inbox_title);
+            emptyBodyTv.setText(R.string.empty_inbox_body);
         } else if (currentTab == TAB_REMINDERS) {
             displayedEntries.addAll(repo.getActiveReminders(searchQuery, selectedTagId));
             clearHistoryBtn.setVisibility(View.GONE);
-            emptyTitleTv.setText("No active reminders");
-            emptyBodyTv.setText("Tap + Fast Add to schedule a reminder with smart nagging retries, custom days, and sticky alerts.");
+            emptyTitleTv.setText(R.string.empty_reminders_title);
+            emptyBodyTv.setText(R.string.empty_reminders_body);
         } else {
             List<ReminderItem> completed = repo.getCompletedItems(searchQuery, selectedTagId);
             List<CompletionRecord> logs = repo.getCompletionRecords(searchQuery);
             displayedEntries.addAll(completed);
-            // Also include repeating completion log entries that don't correspond to a currently-completed item row
             for (CompletionRecord rec : logs) {
                 if (rec.wasRepeating) {
                     displayedEntries.add(rec);
                 }
             }
             clearHistoryBtn.setVisibility(displayedEntries.isEmpty() ? View.GONE : View.VISIBLE);
-            emptyTitleTv.setText("Nothing in History yet");
-            emptyBodyTv.setText("Completed tasks and early completions appear here so you can review or restore them anytime.");
+            emptyTitleTv.setText(R.string.empty_history_title);
+            emptyBodyTv.setText(R.string.empty_history_body);
         }
 
         emptyStateView.setVisibility(displayedEntries.isEmpty() ? View.VISIBLE : View.GONE);
@@ -581,12 +593,14 @@ public class MainActivity extends Activity {
         root.setPadding(pad, UiTheme.dp(this, 12), pad, UiTheme.dp(this, 6));
 
         EditText titleEt = new EditText(this);
-        titleEt.setHint(currentTab == TAB_INBOX ? "Quick idea, thought, or read-later..." : "What needs to get done?");
+        titleEt.setHint(currentTab == TAB_INBOX
+                ? getString(R.string.fast_add_hint_inbox)
+                : getString(R.string.fast_add_hint_rem));
         titleEt.setTextSize(16f);
         root.addView(titleEt);
 
         EditText noteEt = new EditText(this);
-        noteEt.setHint("Optional note or link...");
+        noteEt.setHint(R.string.fast_add_note_hint);
         noteEt.setTextSize(14f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -594,14 +608,13 @@ public class MainActivity extends Activity {
         root.addView(noteEt, lp);
 
         CheckBox scheduleCb = new CheckBox(this);
-        scheduleCb.setText("Schedule as Reminder (default: Today 7:00 PM or +1 hr)");
+        scheduleCb.setText(R.string.fast_add_sched_cb);
         scheduleCb.setChecked(currentTab == TAB_REMINDERS);
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cbLp.topMargin = UiTheme.dp(this, 10);
         root.addView(scheduleCb, cbLp);
 
-        // Quick tag picker
         List<Tag> tags = repo.getAllTags();
         final long[] chosenTagId = {selectedTagId};
         HorizontalScrollView tagHs = new HorizontalScrollView(this);
@@ -634,12 +647,12 @@ public class MainActivity extends Activity {
         root.addView(tagHs);
 
         AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(currentTab == TAB_INBOX ? "Quick Capture" : "Fast Add")
+                .setTitle(currentTab == TAB_INBOX ? R.string.title_quick_add : R.string.btn_fast_add)
                 .setView(root)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     String title = titleEt.getText().toString().trim();
                     if (title.isEmpty()) {
-                        Toast.makeText(this, "Enter a title first", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_enter_title), Toast.LENGTH_SHORT).show();
                         return;
                     }
                     ReminderItem item = new ReminderItem();
@@ -664,9 +677,9 @@ public class MainActivity extends Activity {
                         item.isInbox = true;
                     }
                     ReminderItem saved = repo.saveItem(item);
-                    String url = com.reminduntildone.data.AttachmentStorage.extractFirstUrl(item.notes);
+                    String url = AttachmentStorage.extractFirstUrl(item.notes);
                     if (url != null) {
-                        Attachment link = com.reminduntildone.data.AttachmentStorage.createWebLink(url, null, "");
+                        Attachment link = AttachmentStorage.createWebLink(url, null, "");
                         link.itemId = saved.id;
                         repo.saveAttachment(link);
                     }
@@ -675,7 +688,7 @@ public class MainActivity extends Activity {
                     }
                     refreshData();
                 })
-                .setNeutralButton("Full Editor", (d, w) -> {
+                .setNeutralButton(R.string.fast_add_full_editor, (d, w) -> {
                     Intent edit = new Intent(this, ItemEditorActivity.class);
                     edit.putExtra(ItemEditorActivity.EXTRA_INITIAL_INBOX, !scheduleCb.isChecked());
                     edit.putExtra(ItemEditorActivity.EXTRA_INITIAL_TITLE, titleEt.getText().toString());
@@ -683,7 +696,7 @@ public class MainActivity extends Activity {
                     edit.putExtra(ItemEditorActivity.EXTRA_INITIAL_TAG_ID, chosenTagId[0]);
                     startActivity(edit);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .create();
         dlg.show();
     }
@@ -718,15 +731,14 @@ public class MainActivity extends Activity {
                 updated.updatedAt = System.currentTimeMillis();
                 repo.saveItem(updated);
                 AlarmScheduler.scheduleItemAlarms(this, updated);
-                Toast.makeText(this, "Scheduled for "
-                        + RecurrenceEngine.formatTrigger(updated.nextTriggerAt, System.currentTimeMillis(), ZoneId.systemDefault()),
+                Toast.makeText(this,
+                        getString(R.string.quick_add_scheduled_prefix,
+                                LocalizedFormat.formatTrigger(this, updated.nextTriggerAt, System.currentTimeMillis(), ZoneId.systemDefault())),
                         Toast.LENGTH_SHORT).show();
                 refreshData();
             }, defHour, defMin, false);
-            tp.setTitle("Reminder Time");
             tp.show();
         }, today.getYear(), today.getMonthValue() - 1, today.getDayOfMonth());
-        dp.setTitle("Schedule Reminder Date");
         dp.show();
     }
 
@@ -742,26 +754,14 @@ public class MainActivity extends Activity {
         AlarmScheduler.scheduleItemAlarms(this, res.item);
 
         if (res.rescheduledNextOccurrence) {
-            String when = RecurrenceEngine.formatTrigger(res.nextPrimaryAlarmAt, now, zone);
+            String when = LocalizedFormat.formatTrigger(this, res.nextPrimaryAlarmAt, now, zone);
             String msg = res.wasEarlyCompletion
-                    ? "Completed early! Today's alarm cancelled · Next: " + when
-                    : "Done! Next reminder: " + when;
+                    ? getString(R.string.toast_done_early, when)
+                    : getString(R.string.toast_done_next, when);
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         } else {
-            Toast.makeText(this, "Marked Done", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_marked_done), Toast.LENGTH_SHORT).show();
         }
-        refreshData();
-    }
-
-    private void handleSnooze(ReminderItem item) {
-        AppSettings settings = SettingsStore.load(this);
-        long now = System.currentTimeMillis();
-        ReminderStateMachine.TransitionResult res =
-                ReminderStateMachine.snooze(item, settings.defaultSnoozeMinutes, now);
-        repo.saveItem(res.item);
-        NotificationHelper.cancelNotification(this, item.id);
-        AlarmScheduler.scheduleItemAlarms(this, res.item);
-        Toast.makeText(this, "Snoozed for " + settings.defaultSnoozeMinutes + " min", Toast.LENGTH_SHORT).show();
         refreshData();
     }
 
@@ -783,12 +783,12 @@ public class MainActivity extends Activity {
         java.time.ZonedDateTime weekend = sat.atTime(10, 0).atZone(zone);
 
         String[] labels = {
-                "In 15 minutes",
-                "In 1 hour",
-                "Tonight · 8:00 PM",
-                "Tomorrow · 9:00 AM",
-                "This Weekend · Sat 10:00 AM",
-                "Pick Custom Date & Time..."
+                getString(R.string.defer_15m),
+                getString(R.string.defer_1h),
+                getString(R.string.defer_tonight),
+                getString(R.string.defer_tomorrow),
+                getString(R.string.defer_weekend),
+                getString(R.string.defer_custom)
         };
         long[] targets = {
                 now + 15 * 60_000L,
@@ -800,7 +800,7 @@ public class MainActivity extends Activity {
         };
 
         new AlertDialog.Builder(this)
-                .setTitle("Defer / Snooze Until")
+                .setTitle(R.string.defer_title)
                 .setItems(labels, (d, which) -> {
                     if (targets[which] > 0) {
                         applyDefer(item, targets[which]);
@@ -808,7 +808,7 @@ public class MainActivity extends Activity {
                         convertInboxToReminderOneTap(item);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -821,7 +821,7 @@ public class MainActivity extends Activity {
         NotificationHelper.cancelNotification(this, item.id);
         AlarmScheduler.scheduleItemAlarms(this, res.item);
         Toast.makeText(this,
-                "Deferred to " + RecurrenceEngine.formatTrigger(targetMillis, now, zone),
+                getString(R.string.toast_deferred, LocalizedFormat.formatTrigger(this, targetMillis, now, zone)),
                 Toast.LENGTH_SHORT).show();
         refreshData();
     }
@@ -833,7 +833,7 @@ public class MainActivity extends Activity {
         repo.saveItem(res.item);
         NotificationHelper.cancelNotification(this, item.id);
         AlarmScheduler.scheduleItemAlarms(this, res.item);
-        Toast.makeText(this, "Moved to Tomorrow", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.toast_tomorrow), Toast.LENGTH_SHORT).show();
         refreshData();
     }
 
@@ -860,20 +860,20 @@ public class MainActivity extends Activity {
             AlarmScheduler.scheduleItemAlarms(this, restored);
         }
         Toast.makeText(this,
-                restored.isInbox ? "Restored to Inbox" : "Restored to Reminders",
+                getString(restored.isInbox ? R.string.toast_restored_inbox : R.string.toast_restored_rem),
                 Toast.LENGTH_SHORT).show();
         refreshData();
     }
 
     private void confirmClearHistory() {
         new AlertDialog.Builder(this)
-                .setTitle("Clear History?")
-                .setMessage("This will permanently delete all completed items and completion logs.")
-                .setPositiveButton("Clear", (d, w) -> {
+                .setTitle(R.string.confirm_clear_history_title)
+                .setMessage(R.string.confirm_clear_history_msg)
+                .setPositiveButton(R.string.btn_clear, (d, w) -> {
                     repo.clearHistory();
                     refreshData();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -909,10 +909,10 @@ public class MainActivity extends Activity {
         title.setTextColor(UiTheme.textPrimary(this));
         card.addView(title);
 
-        StringBuilder sub = new StringBuilder("Completed ");
-        sub.append(RecurrenceEngine.formatTrigger(rec.completedAt, System.currentTimeMillis(), ZoneId.systemDefault()));
-        if (rec.wasEarly) sub.append(" · Completed Early");
-        if (rec.wasRepeating) sub.append(" · Repeating");
+        StringBuilder sub = new StringBuilder(getString(R.string.hist_completed,
+                LocalizedFormat.formatTrigger(this, rec.completedAt, System.currentTimeMillis(), ZoneId.systemDefault())));
+        if (rec.wasEarly) sub.append(getString(R.string.hist_early));
+        if (rec.wasRepeating) sub.append(getString(R.string.hist_repeating));
         if (rec.tagName != null && !rec.tagName.isEmpty()) sub.append(" · ").append(rec.tagName);
 
         TextView meta = new TextView(this);
@@ -961,36 +961,38 @@ public class MainActivity extends Activity {
 
         if (!item.isInbox && !item.isCompleted) {
             if (item.isActiveNotification) {
-                String txt = item.retryCount > 0 ? "NAGGING · #" + item.retryCount : "DUE NOW";
+                String txt = item.retryCount > 0
+                        ? getString(R.string.status_nagging, item.retryCount)
+                        : getString(R.string.status_due_now);
                 badgesRow.addView(makeBadge(txt, UiTheme.urgentSoft(this), UiTheme.urgent(this)));
             } else if (item.snoozedUntil > now) {
                 badgesRow.addView(makeBadge(
-                        "Snoozed " + RecurrenceEngine.formatTrigger(item.snoozedUntil, now, zone),
+                        getString(R.string.status_snoozed, LocalizedFormat.formatTrigger(this, item.snoozedUntil, now, zone)),
                         UiTheme.warnSoft(this), UiTheme.warn(this)));
             } else if (item.nextTriggerAt > 0) {
                 badgesRow.addView(makeBadge(
-                        RecurrenceEngine.formatTrigger(item.nextTriggerAt, now, zone),
+                        LocalizedFormat.formatTrigger(this, item.nextTriggerAt, now, zone),
                         UiTheme.primarySoft(this), UiTheme.primary(this)));
             }
 
             if (item.repeatType != ReminderItem.RepeatType.NONE) {
                 badgesRow.addView(makeBadge(
-                        RecurrenceEngine.formatRepeatLabel(item),
+                        LocalizedFormat.formatRepeatLabel(this, item),
                         UiTheme.bgCardAlt(this), UiTheme.textSecondary(this)));
             }
 
             if (item.isSticky) {
-                badgesRow.addView(makeBadge("Sticky", UiTheme.warnSoft(this), UiTheme.warn(this)));
+                badgesRow.addView(makeBadge(getString(R.string.status_sticky), UiTheme.warnSoft(this), UiTheme.warn(this)));
             }
             if (item.escalateToAlarm) {
-                badgesRow.addView(makeBadge("Alarm", UiTheme.urgentSoft(this), UiTheme.urgent(this)));
+                badgesRow.addView(makeBadge(getString(R.string.status_alarm), UiTheme.urgentSoft(this), UiTheme.urgent(this)));
             }
             if (item.remindOnUnlock) {
-                badgesRow.addView(makeBadge("Unlock", UiTheme.bgCardAlt(this), UiTheme.textSecondary(this)));
+                badgesRow.addView(makeBadge(getString(R.string.status_unlock), UiTheme.bgCardAlt(this), UiTheme.textSecondary(this)));
             }
         } else if (item.isCompleted) {
             badgesRow.addView(makeBadge(
-                    "Done " + RecurrenceEngine.formatTrigger(item.completedAt, now, zone),
+                    getString(R.string.status_done_at, LocalizedFormat.formatTrigger(this, item.completedAt, now, zone)),
                     UiTheme.tealSoft(this), UiTheme.teal(this)));
         }
 
@@ -1001,7 +1003,6 @@ public class MainActivity extends Activity {
             card.addView(badgesRow, brLp);
         }
 
-        // Title
         TextView titleTv = new TextView(this);
         titleTv.setText(item.title);
         titleTv.setTextSize(16.5f);
@@ -1009,7 +1010,6 @@ public class MainActivity extends Activity {
         titleTv.setTextColor(UiTheme.textPrimary(this));
         card.addView(titleTv);
 
-        // Notes
         if (item.notes != null && !item.notes.trim().isEmpty()) {
             TextView notesTv = new TextView(this);
             notesTv.setText(item.notes.trim());
@@ -1022,13 +1022,14 @@ public class MainActivity extends Activity {
             card.addView(notesTv, nlp);
         }
 
-        // Retry metadata line for active reminders
         if (!item.isInbox && !item.isCompleted) {
             int retryInterval = RetryPolicy.resolveRetryIntervalMinutes(item, settings);
             if (retryInterval > 0) {
-                String retryInfo = "Retry every " + RetryPolicy.formatIntervalLabel(retryInterval);
+                String retryInfo = getString(R.string.retry_every,
+                        LocalizedFormat.formatIntervalLabel(this, retryInterval));
                 if (item.isActiveNotification && item.nextRetryAt > now) {
-                    retryInfo += " · Next: " + RecurrenceEngine.formatTrigger(item.nextRetryAt, now, zone);
+                    retryInfo += getString(R.string.retry_next,
+                            LocalizedFormat.formatTrigger(this, item.nextRetryAt, now, zone));
                 }
                 TextView retryTv = new TextView(this);
                 retryTv.setText(retryInfo);
@@ -1053,7 +1054,7 @@ public class MainActivity extends Activity {
             clp.topMargin = UiTheme.dp(this, 6);
 
             TextView sumTv = new TextView(this);
-            sumTv.setText("Checklist · " + doneCount + "/" + steps.size());
+            sumTv.setText(getString(R.string.checklist_summary, doneCount, steps.size()));
             sumTv.setTextSize(12f);
             sumTv.setTypeface(Typeface.DEFAULT_BOLD);
             sumTv.setTextColor(UiTheme.teal(this));
@@ -1076,7 +1077,7 @@ public class MainActivity extends Activity {
             }
             if (steps.size() > maxShown) {
                 TextView moreTv = new TextView(this);
-                moreTv.setText("+" + (steps.size() - maxShown) + " more steps (tap card)");
+                moreTv.setText(getString(R.string.checklist_more, steps.size() - maxShown));
                 moreTv.setTextSize(11.5f);
                 moreTv.setTextColor(UiTheme.textMuted(this));
                 checkBoxList.addView(moreTv);
@@ -1107,30 +1108,27 @@ public class MainActivity extends Activity {
         actLp.topMargin = UiTheme.dp(this, 10);
 
         if (item.isCompleted) {
-            actionsRow.addView(makeActionButton("Delete", UiTheme.bgCardAlt(this), UiTheme.urgent(this),
+            actionsRow.addView(makeActionButton(getString(R.string.btn_delete), UiTheme.bgCardAlt(this), UiTheme.urgent(this),
                     v -> {
                         repo.deleteItem(item.id);
                         refreshData();
                     }));
-            actionsRow.addView(makeActionButton("Restore", UiTheme.primarySoft(this), UiTheme.primary(this),
+            actionsRow.addView(makeActionButton(getString(R.string.action_restore), UiTheme.primarySoft(this), UiTheme.primary(this),
                     v -> handleRestoreItem(item)));
         } else if (item.isInbox) {
-            actionsRow.addView(makeActionButton("Done", UiTheme.tealSoft(this), UiTheme.teal(this),
+            actionsRow.addView(makeActionButton(getString(R.string.action_done), UiTheme.tealSoft(this), UiTheme.teal(this),
                     v -> handleMarkDone(item)));
-            actionsRow.addView(makeActionButton("Schedule", UiTheme.primary(this), 0xFFFFFFFF,
+            actionsRow.addView(makeActionButton(getString(R.string.action_schedule), UiTheme.primary(this), 0xFFFFFFFF,
                     v -> convertInboxToReminderOneTap(item)));
         } else {
+            actionsRow.addView(makeActionButton(getString(R.string.action_defer), UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
+                    v -> showDeferPicker(item)));
             if (item.isActiveNotification) {
-                actionsRow.addView(makeActionButton("Defer", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
-                        v -> showDeferPicker(item)));
-                actionsRow.addView(makeActionButton("Tomorrow", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
+                actionsRow.addView(makeActionButton(getString(R.string.action_tomorrow), UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
                         v -> handleTomorrow(item)));
-            } else {
-                actionsRow.addView(makeActionButton("Defer", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
-                        v -> showDeferPicker(item)));
             }
             boolean isEarly = RecurrenceEngine.isEarlyCompletion(item, now);
-            String doneLabel = isEarly ? "Done Early" : "Mark Done";
+            String doneLabel = getString(isEarly ? R.string.action_done_early : R.string.action_mark_done);
             actionsRow.addView(makeActionButton(doneLabel, UiTheme.teal(this), 0xFFFFFFFF,
                     v -> handleMarkDone(item)));
         }
@@ -1153,8 +1151,10 @@ public class MainActivity extends Activity {
         box.setLayoutParams(lp);
         box.setOnClickListener(v -> AttachmentOpener.open(this, att));
 
-        String kind = att.type == Attachment.Type.WEB_LINK ? "Link"
-                : (att.type == Attachment.Type.INTERNAL_COPY ? "Saved Copy" : "File Ref");
+        String kind = att.type == Attachment.Type.WEB_LINK ? getString(R.string.att_kind_link)
+                : (att.type == Attachment.Type.INTERNAL_COPY
+                ? getString(R.string.att_kind_saved_copy)
+                : getString(R.string.att_kind_file_ref));
 
         TextView nameTv = new TextView(this);
         nameTv.setText(kind + " · " + att.displayName);
@@ -1166,7 +1166,7 @@ public class MainActivity extends Activity {
 
         if (att.contextNote != null && !att.contextNote.trim().isEmpty()) {
             TextView ctxTv = new TextView(this);
-            ctxTv.setText("Left off: " + att.contextNote.trim());
+            ctxTv.setText(getString(R.string.att_left_off, att.contextNote.trim()));
             ctxTv.setTextSize(12f);
             ctxTv.setTextColor(UiTheme.textSecondary(this));
             box.addView(ctxTv);

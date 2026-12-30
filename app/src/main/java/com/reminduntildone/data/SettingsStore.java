@@ -15,6 +15,7 @@ public final class SettingsStore {
     private static final String KEY_RESUME_AFTER_QUIET = "resume_after_quiet";
     private static final String KEY_MAX_RETRY = "max_retry_count";
     private static final String KEY_THEME_MODE = "theme_mode";
+    private static final String KEY_LANG_MODE = "language_mode";
     private static final String KEY_KEEP_ALIVE = "keep_alive_notification";
     private static final String KEY_DIGEST_ENABLED = "morning_digest_enabled";
     private static final String KEY_DIGEST_MINUTES = "morning_digest_minutes";
@@ -30,6 +31,12 @@ public final class SettingsStore {
         return prefs.getInt(KEY_THEME_MODE, AppSettings.THEME_SYSTEM);
     }
 
+    public static int getLanguageMode(Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getInt(KEY_LANG_MODE, AppSettings.LANG_SYSTEM);
+    }
+
     public static AppSettings load(Context context) {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -42,6 +49,7 @@ public final class SettingsStore {
         s.resumeAfterQuietHours = prefs.getBoolean(KEY_RESUME_AFTER_QUIET, false);
         s.maxRetryCount = prefs.getInt(KEY_MAX_RETRY, 6);
         s.themeMode = prefs.getInt(KEY_THEME_MODE, AppSettings.THEME_SYSTEM);
+        s.languageMode = prefs.getInt(KEY_LANG_MODE, AppSettings.LANG_SYSTEM);
         s.keepAliveNotificationEnabled = prefs.getBoolean(KEY_KEEP_ALIVE, true);
         s.morningDigestEnabled = prefs.getBoolean(KEY_DIGEST_ENABLED, true);
         s.morningDigestMinutes = prefs.getInt(KEY_DIGEST_MINUTES, 8 * 60);
@@ -63,6 +71,7 @@ public final class SettingsStore {
                 .putBoolean(KEY_RESUME_AFTER_QUIET, s.resumeAfterQuietHours)
                 .putInt(KEY_MAX_RETRY, s.maxRetryCount)
                 .putInt(KEY_THEME_MODE, s.themeMode)
+                .putInt(KEY_LANG_MODE, s.languageMode)
                 .putBoolean(KEY_KEEP_ALIVE, s.keepAliveNotificationEnabled)
                 .putBoolean(KEY_DIGEST_ENABLED, s.morningDigestEnabled)
                 .putInt(KEY_DIGEST_MINUTES, s.morningDigestMinutes)

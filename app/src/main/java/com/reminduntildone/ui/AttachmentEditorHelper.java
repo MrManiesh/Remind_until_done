@@ -11,6 +11,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.data.AttachmentStorage;
 import com.reminduntildone.model.Attachment;
 
@@ -47,37 +48,37 @@ public final class AttachmentEditorHelper {
 
         RadioButton rbCopy = new RadioButton(ctx);
         rbCopy.setId(101);
-        rbCopy.setText("Save internal copy (Recommended — works even if original moves)");
+        rbCopy.setText(ctx.getString(R.string.att_copy_opt));
         rbCopy.setChecked(true);
         rg.addView(rbCopy);
 
         RadioButton rbRef = new RadioButton(ctx);
         rbRef.setId(102);
-        rbRef.setText("Keep local reference (no extra storage used)");
+        rbRef.setText(ctx.getString(R.string.att_ref_opt));
         rg.addView(rbRef);
         root.addView(rg);
 
         EditText contextEt = new EditText(ctx);
-        contextEt.setHint("Context / Where I left off (e.g., Page 42, read intro)");
+        contextEt.setHint(ctx.getString(R.string.att_ctx_hint));
         LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         etLp.topMargin = UiTheme.dp(ctx, 12);
         root.addView(contextEt, etLp);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("Attach File")
+                .setTitle(R.string.att_dialog_title)
                 .setView(root)
-                .setPositiveButton("Attach", (d, w) -> {
+                .setPositiveButton(R.string.att_btn_attach, (d, w) -> {
                     boolean copy = rg.getCheckedRadioButtonId() == 101;
                     String note = contextEt.getText().toString().trim();
                     try {
                         Attachment att = AttachmentStorage.createFromUri(ctx, uri, copy, note);
                         listener.onCreated(att);
                     } catch (Exception e) {
-                        Toast.makeText(ctx, "Failed to attach file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(ctx, e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -88,28 +89,27 @@ public final class AttachmentEditorHelper {
         root.setPadding(pad, UiTheme.dp(ctx, 12), pad, UiTheme.dp(ctx, 4));
 
         EditText urlEt = new EditText(ctx);
-        urlEt.setHint("URL (e.g., https://example.com/article)");
+        urlEt.setHint(ctx.getString(R.string.att_link_url_hint));
         urlEt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         root.addView(urlEt);
 
         EditText titleEt = new EditText(ctx);
-        titleEt.setHint("Label (optional)");
+        titleEt.setHint(ctx.getString(R.string.att_link_label_hint));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = UiTheme.dp(ctx, 8);
         root.addView(titleEt, lp);
 
         EditText contextEt = new EditText(ctx);
-        contextEt.setHint("Context / Where I left off (optional)");
+        contextEt.setHint(ctx.getString(R.string.att_link_ctx_hint));
         root.addView(contextEt, lp);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("Add Web Link")
+                .setTitle(R.string.att_link_title)
                 .setView(root)
-                .setPositiveButton("Add", (d, w) -> {
+                .setPositiveButton(R.string.att_btn_attach, (d, w) -> {
                     String url = urlEt.getText().toString().trim();
                     if (url.isEmpty()) {
-                        Toast.makeText(ctx, "Please enter a URL", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     Attachment att = AttachmentStorage.createWebLink(
@@ -119,7 +119,7 @@ public final class AttachmentEditorHelper {
                     );
                     listener.onCreated(att);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -130,15 +130,15 @@ public final class AttachmentEditorHelper {
         root.setPadding(pad, UiTheme.dp(ctx, 12), pad, UiTheme.dp(ctx, 4));
 
         EditText contextEt = new EditText(ctx);
-        contextEt.setHint("Context / Where I left off (e.g., Page 18, section 3)");
+        contextEt.setHint(ctx.getString(R.string.att_ctx_dialog_hint));
         contextEt.setText(att.contextNote != null ? att.contextNote : "");
         root.addView(contextEt);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("Where I Left Off")
+                .setTitle(R.string.att_ctx_dialog_title)
                 .setView(root)
-                .setPositiveButton("Save", (d, w) -> listener.onUpdated(contextEt.getText().toString().trim()))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.btn_save, (d, w) -> listener.onUpdated(contextEt.getText().toString().trim()))
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 }

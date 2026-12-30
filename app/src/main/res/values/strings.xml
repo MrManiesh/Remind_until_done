@@ -4,10 +4,314 @@
     <string name="launcher_label">Until Done</string>
     <string name="tagline">Offline reminders that don\'t give up.</string>
     <string name="title_edit_item">Edit Item</string>
+    <string name="title_new_item">New Item</string>
     <string name="title_settings">Settings &amp; Backup</string>
     <string name="title_quick_add">Quick Capture</string>
     <string name="title_share_capture">Save to Until Done</string>
+    <string name="title_attachment_preview">Attachment Preview</string>
+    <string name="title_urgent_reminder">Urgent Reminder</string>
     <string name="tile_label">Quick Capture</string>
+    <string name="widget_label">Until Done Reminders</string>
     <string name="shortcut_quick_add_short">Quick Add</string>
     <string name="shortcut_quick_add_long">Quick Capture Note or Reminder</string>
+
+    <!-- Tabs & Navigation -->
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_inbox_count">Inbox (%1$d)</string>
+    <string name="tab_reminders">Reminders</string>
+    <string name="tab_reminders_count">Reminders (%1$d)</string>
+    <string name="tab_history">History</string>
+    <string name="btn_fast_add">+ Fast Add</string>
+    <string name="btn_quick_add">+ Quick Add</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_edit">Edit</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_enable">Enable</string>
+    <string name="btn_ok">OK</string>
+
+    <!-- Search & Tags -->
+    <string name="hint_search">Search notes, reminders, attachments…</string>
+    <string name="tag_all">All</string>
+    <string name="tag_add_short">+ Tag</string>
+    <string name="tag_add_new">+ New Tag</string>
+    <string name="tag_dialog_new">New Tag</string>
+    <string name="tag_dialog_edit">Edit Tag</string>
+    <string name="tag_hint_name">Tag name (e.g., Work, Errands, Read)</string>
+    <string name="tag_label_color">Color</string>
+    <string name="tag_err_empty">Tag name cannot be empty</string>
+
+    <!-- Empty States & Permissions -->
+    <string name="empty_inbox_title">Inbox is clear</string>
+    <string name="empty_inbox_body">Tap + Fast Add to capture an idea, note, or "read later" file. You can convert any Inbox note into a scheduled Reminder in one tap.</string>
+    <string name="empty_reminders_title">No active reminders</string>
+    <string name="empty_reminders_body">Tap + Fast Add to schedule a reminder with smart nagging retries, custom days, and sticky alerts.</string>
+    <string name="empty_history_title">Nothing in History yet</string>
+    <string name="empty_history_body">Completed tasks and early completions appear here so you can review or restore them anytime.</string>
+    <string name="btn_clear_history">Clear Completed History</string>
+    <string name="confirm_clear_history_title">Clear History?</string>
+    <string name="confirm_clear_history_msg">This will permanently delete all completed items and completion logs.</string>
+
+    <string name="perm_notif_missing">Notifications are disabled. Enable them so reminders &amp; the keep-alive guard work.</string>
+    <string name="perm_exact_missing">Exact alarms are restricted. Allow exact alarms for reliable nagging retries.</string>
+    <string name="perm_battery_restricted">Battery optimization may kill background reminders. Set battery to Unrestricted.</string>
+
+    <!-- Card Actions & Status -->
+    <string name="status_due_now">DUE NOW</string>
+    <string name="status_nagging">NAGGING · #%1$d</string>
+    <string name="status_snoozed">Snoozed %1$s</string>
+    <string name="status_sticky">Sticky</string>
+    <string name="status_alarm">Alarm</string>
+    <string name="status_unlock">Unlock</string>
+    <string name="status_done_at">Done %1$s</string>
+    <string name="retry_every">Retry every %1$s</string>
+    <string name="retry_next"> · Next: %1$s</string>
+
+    <string name="action_done">Done</string>
+    <string name="action_early">Early</string>
+    <string name="action_done_early">Done Early</string>
+    <string name="action_mark_done">Mark Done</string>
+    <string name="action_schedule">Schedule</string>
+    <string name="action_defer">Defer</string>
+    <string name="action_snooze">Snooze</string>
+    <string name="action_tomorrow">Tomorrow</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_open">Open</string>
+    <string name="action_context_note">Context Note</string>
+    <string name="action_remove">Remove</string>
+
+    <!-- Checklist -->
+    <string name="checklist_label">Checklist / Subtasks</string>
+    <string name="checklist_summary">Checklist · %1$d/%2$d</string>
+    <string name="checklist_more">+%1$d more steps (tap card)</string>
+    <string name="checklist_hint_step">Add a step or checklist item…</string>
+    <string name="checklist_btn_add">+ Add</string>
+
+    <!-- Attachments -->
+    <string name="att_section">Documents &amp; Read Later Attachments</string>
+    <string name="att_kind_link">Link</string>
+    <string name="att_kind_web_link">Web Link</string>
+    <string name="att_kind_saved_copy">Saved Copy</string>
+    <string name="att_kind_file_ref">File Ref</string>
+    <string name="att_kind_local_ref">Local Reference</string>
+    <string name="att_left_off">Left off: %1$s</string>
+    <string name="att_where_left_off">Where I left off: %1$s</string>
+    <string name="att_ctx_empty_hint">Tap \'Context Note\' to save page number or where you left off</string>
+    <string name="att_empty">No attachments yet. Add PDFs, images, documents, or web links.</string>
+    <string name="att_btn_file">+ Attach File</string>
+    <string name="att_btn_link">+ Add Web Link</string>
+    <string name="att_dialog_title">Attach File</string>
+    <string name="att_copy_opt">Save internal copy (Recommended — works even if original moves)</string>
+    <string name="att_ref_opt">Keep local reference (no extra storage used)</string>
+    <string name="att_ctx_hint">Context / Where I left off (e.g., Page 42, read intro)</string>
+    <string name="att_btn_attach">Attach</string>
+    <string name="att_link_title">Add Web Link</string>
+    <string name="att_link_url_hint">URL (e.g., https://example.com/article)</string>
+    <string name="att_link_label_hint">Label (optional)</string>
+    <string name="att_link_ctx_hint">Context / Where I left off (optional)</string>
+    <string name="att_ctx_dialog_title">Where I Left Off</string>
+    <string name="att_ctx_dialog_hint">Context / Where I left off (e.g., Page 18, section 3)</string>
+
+    <!-- Fast Add & Quick Capture -->
+    <string name="fast_add_hint_inbox">Quick idea, thought, or read-later…</string>
+    <string name="fast_add_hint_rem">What needs to get done?</string>
+    <string name="fast_add_note_hint">Optional note or link…</string>
+    <string name="fast_add_sched_cb">Schedule as Reminder (default: +1 hr)</string>
+    <string name="fast_add_full_editor">Full Editor</string>
+    <string name="quick_add_hint_title">Idea, note, link, or reminder…</string>
+    <string name="quick_add_hint_notes">Optional details or URL…</string>
+    <string name="quick_add_sched_cb">Schedule Reminder</string>
+    <string name="quick_add_scheduled_prefix">Scheduled: %1$s</string>
+
+    <!-- Item Editor -->
+    <string name="mode_inbox">Inbox Note</string>
+    <string name="mode_reminder">Scheduled Reminder</string>
+    <string name="editor_hint_title">Title (what to remember or read later)</string>
+    <string name="editor_hint_notes">Notes, details, or thoughts…</string>
+    <string name="editor_label_tag">Tag</string>
+    <string name="editor_label_datetime">Date &amp; Time</string>
+    <string name="preset_1hr">+1 hr</string>
+    <string name="preset_30m">+30m</string>
+    <string name="preset_7pm">7:00 PM</string>
+    <string name="preset_tom_9am">Tom. 9 AM</string>
+    <string name="preset_pick_time">Pick Time</string>
+    <string name="editor_label_repeat">Repeat</string>
+    <string name="repeat_once">One-time</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_custom">Custom days</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_after_done">After Done</string>
+    <string name="repeat_after_label">Repeat N days after completion:</string>
+    <string name="repeat_custom_dialog">Repeat Every N Days After Done</string>
+    <string name="editor_label_retry">Persistent Retry / Nagging Interval</string>
+    <string name="editor_sticky_title">Ongoing / Sticky Notification</string>
+    <string name="editor_sticky_sub">Non-dismissible until you tap Mark Done</string>
+    <string name="editor_escalate_title">Urgent Alarm Escalation</string>
+    <string name="editor_escalate_sub">Play louder alarm alert &amp; wake screen after 2 missed retries</string>
+    <string name="editor_unlock_title">Re-alert on Phone Unlock</string>
+    <string name="editor_unlock_sub">Surface missed active alert the moment you unlock your phone</string>
+    <string name="confirm_delete_title">Delete Item?</string>
+    <string name="confirm_delete_msg">This will cancel its alarms and remove saved copies of attachments.</string>
+
+    <!-- Share Capture -->
+    <string name="share_hint_title">Title</string>
+    <string name="share_hint_notes">Notes</string>
+    <string name="share_url_detected">Web link detected: %1$s</string>
+    <string name="share_files_count">Files (%1$d): %2$s</string>
+    <string name="share_copy_cb">Save internal copy (recommended so file stays available offline)</string>
+    <string name="share_ctx_hint">Context / Where I left off (e.g., Page 12 or why saved)</string>
+    <string name="share_btn_inbox">Inbox</string>
+    <string name="share_btn_schedule">Schedule</string>
+
+    <!-- Defer & History -->
+    <string name="defer_title">Defer / Snooze Until</string>
+    <string name="defer_15m">In 15 minutes</string>
+    <string name="defer_1h">In 1 hour</string>
+    <string name="defer_tonight">Tonight · 8:00 PM</string>
+    <string name="defer_tomorrow">Tomorrow · 9:00 AM</string>
+    <string name="defer_weekend">This Weekend · Sat 10:00 AM</string>
+    <string name="defer_custom">Pick Custom Date &amp; Time…</string>
+    <string name="hist_completed">Completed %1$s</string>
+    <string name="hist_early"> · Completed Early</string>
+    <string name="hist_repeating"> · Repeating</string>
+
+    <!-- Date / Repeat / Retry Labels -->
+    <string name="rel_today">Today · %1$s</string>
+    <string name="rel_tomorrow">Tomorrow · %1$s</string>
+    <string name="rel_yesterday">Yesterday · %1$s</string>
+    <string name="rep_weekdays">Weekdays</string>
+    <string name="rep_weekends">Weekends</string>
+    <string name="rep_after_one">1 day after done</string>
+    <string name="rep_after_many">%1$d days after done</string>
+    <string name="day_short_0">Mon</string>
+    <string name="day_short_1">Tue</string>
+    <string name="day_short_2">Wed</string>
+    <string name="day_short_3">Thu</string>
+    <string name="day_short_4">Fri</string>
+    <string name="day_short_5">Sat</string>
+    <string name="day_short_6">Sun</string>
+    <string name="day_pill_0">M</string>
+    <string name="day_pill_1">T</string>
+    <string name="day_pill_2">W</string>
+    <string name="day_pill_3">T</string>
+    <string name="day_pill_4">F</string>
+    <string name="day_pill_5">S</string>
+    <string name="day_pill_6">S</string>
+    <string name="perm_status_fmt">Notifications: %1$s · Exact Alarms: %2$s · Battery: %3$s · Internet: None</string>
+    <string name="perm_allowed">Allowed</string>
+    <string name="perm_denied">Denied</string>
+    <string name="perm_restricted">Restricted</string>
+    <string name="perm_unrestricted">Unrestricted</string>
+    <string name="perm_optimized">Optimized</string>
+    <string name="retry_default">App Default</string>
+    <string name="retry_off">Off</string>
+    <string name="retry_mins">%1$d min</string>
+    <string name="retry_one_hr">1 hr</string>
+    <string name="retry_hrs">%1$d hrs</string>
+
+    <!-- Settings -->
+    <string name="set_appearance">Appearance</string>
+    <string name="set_appearance_sub">Choose Light mode, Dark mode, or follow your device theme</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light Mode</string>
+    <string name="theme_dark">Dark Mode</string>
+    <string name="set_language">Language</string>
+    <string name="set_language_sub">Choose app language or follow your phone language</string>
+    <string name="lang_system">System Default</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+
+    <string name="set_nagging">Smart Nagging Defaults</string>
+    <string name="set_nagging_retry_sub">Default retry interval if notification is missed or dismissed</string>
+    <string name="set_nagging_snooze_sub">Default Snooze button duration</string>
+    <string name="set_guardrails">Retry Guardrails (Overnight Protection)</string>
+    <string name="set_quiet_enable">Enable Quiet Hours / Cutoff Time</string>
+    <string name="set_cutoff">Cutoff: %1$s</string>
+    <string name="set_ends">Ends: %1$s</string>
+    <string name="set_quiet_resume">Resume retrying when quiet hours end (OFF = stop retrying for the night)</string>
+    <string name="set_max_retries">Max retries per reminder occurrence</string>
+    <string name="set_unlimited">Unlimited</string>
+
+    <string name="set_digest">Daily Morning Digest</string>
+    <string name="set_digest_sub">Daily summary of tasks due today &amp; Inbox</string>
+    <string name="set_digest_time">Digest Time: %1$s</string>
+
+    <string name="set_backup">Local Backup &amp; Restore (100% Offline)</string>
+    <string name="set_backup_sub">Export a single .zip file containing all items, tags, settings, history, and internal attachments.</string>
+    <string name="set_export_zip">Export Backup (.zip)</string>
+    <string name="set_restore_btn">Restore Backup</string>
+    <string name="set_auto_backup">Auto-Backup Daily to Local Folder</string>
+    <string name="set_pick_folder">Pick Auto-Backup Folder</string>
+    <string name="set_change_folder">Change Folder</string>
+    <string name="set_backup_now">Backup Now</string>
+    <string name="set_auto_none">No auto-backup folder selected yet.</string>
+    <string name="set_auto_last">Last auto-backup: %1$s</string>
+    <string name="set_auto_ready">Folder linked · Ready for daily automatic .zip backup.</string>
+
+    <string name="set_tags_title">Color-Coded Tags</string>
+    <string name="set_tags_add">+ Add Tag</string>
+    <string name="set_keep_alive">Background Keep-Alive &amp; Permissions</string>
+    <string name="set_guard_title">Permanent Guard Notification</string>
+    <string name="set_guard_sub">Keeps a silent ongoing notification in the panel so Android/OEM killers keep the app awake</string>
+    <string name="set_battery_ok">Battery Optimization: Unrestricted (Active)</string>
+    <string name="set_battery_fix">Disable Battery Optimization (Recommended)</string>
+    <string name="set_tile_tip">Tip: Edit your Android Quick Settings shade and drag "Quick Capture" into your tiles to add notes from anywhere on your phone.</string>
+    <string name="set_open_sys">Open App System Settings</string>
+    <string name="set_restore_title">Restore Backup</string>
+    <string name="set_restore_msg">Choose how to restore this backup:</string>
+    <string name="set_restore_replace">Replace All Data</string>
+    <string name="set_restore_merge">Merge with Existing</string>
+
+    <!-- Viewer & Urgent Alert -->
+    <string name="viewer_external">External App</string>
+    <string name="viewer_prev">Prev</string>
+    <string name="viewer_next">Next</string>
+    <string name="viewer_use_page">Use Page #</string>
+    <string name="viewer_ctx_hint">Where I left off (e.g., Page 4, section 2)…</string>
+    <string name="viewer_save_note">Save Note</string>
+    <string name="urgent_badge">URGENT ESCALATED REMINDER · FOLLOW-UP #%1$d</string>
+    <string name="urgent_tomorrow">Move to Tomorrow</string>
+
+    <!-- Notifications & Widget -->
+    <string name="notif_followup">Follow-up #%1$d</string>
+    <string name="notif_att_one"> · 1 attachment</string>
+    <string name="notif_att_many"> · %1$d attachments</string>
+    <string name="notif_next_retry"> · Next retry %1$s</string>
+    <string name="notif_attached">Attached: %1$s</string>
+    <string name="notif_sticky_line">Sticky: stays pinned until marked Done</string>
+    <string name="notif_urgent_prefix">URGENT: %1$s</string>
+    <string name="guard_title_empty">Until Done · Guard Active</string>
+    <string name="guard_title_one">Until Done · 1 active reminder</string>
+    <string name="guard_title_many">Until Done · %1$d active reminders</string>
+    <string name="guard_body_nag_one">1 reminder waiting to be marked Done</string>
+    <string name="guard_body_nag_many">%1$d reminders waiting to be marked Done</string>
+    <string name="guard_body_next">Next: %1$s (%2$s)</string>
+    <string name="guard_body_idle">Offline guard active · Tap Quick Add to capture anytime</string>
+    <string name="digest_title_one">Morning Digest · 1 reminder due</string>
+    <string name="digest_title_many">Morning Digest · %1$d reminders due</string>
+    <string name="digest_nagging">%1$d nagging now · </string>
+    <string name="digest_inbox">%1$d in Inbox</string>
+    <string name="digest_today">Today: %1$s</string>
+    <string name="widget_sub">%1$d active · %2$d inbox</string>
+    <string name="widget_empty">All caught up! Tap + Quick Add to capture an idea or reminder.</string>
+
+    <!-- Toasts -->
+    <string name="toast_enter_title">Please enter a title</string>
+    <string name="toast_done_early">Completed early! Today\'s alarm cancelled · Next: %1$s</string>
+    <string name="toast_done_next">Done! Next reminder: %1$s</string>
+    <string name="toast_marked_done">Marked Done</string>
+    <string name="toast_snoozed">Snoozed for %1$d min</string>
+    <string name="toast_tomorrow">Moved to Tomorrow</string>
+    <string name="toast_restored_inbox">Restored to Inbox</string>
+    <string name="toast_restored_rem">Restored to Reminders</string>
+    <string name="toast_saved_inbox">Saved to Inbox</string>
+    <string name="toast_sched_ok">Reminder scheduled</string>
+    <string name="toast_deferred">Deferred to %1$s</string>
+    <string name="toast_export_ok">Backup exported successfully!</string>
+    <string name="toast_autobackup_ok">Auto-backup saved to folder!</string>
+    <string name="toast_folder_saved">Auto-backup folder saved!</string>
+    <string name="toast_ctx_saved">Context note saved</string>
+    <string name="toast_restored_counts">Restored %1$d items, %2$d tags, %3$d attachments.</string>
 </resources>

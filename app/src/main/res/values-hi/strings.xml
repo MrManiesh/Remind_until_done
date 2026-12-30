@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remind Until Done</string>
+    <string name="launcher_label">Until Done</string>
+    <string name="tagline">ऑफ़लाइन रिमाइंडर जो काम पूरा हुए बिना नहीं रुकते।</string>
+    <string name="title_edit_item">आइटम बदलें</string>
+    <string name="title_new_item">नया आइटम</string>
+    <string name="title_settings">सेटिंग्स और बैकअप</string>
+    <string name="title_quick_add">तुरंत जोड़ें</string>
+    <string name="title_share_capture">Until Done में सेव करें</string>
+    <string name="title_attachment_preview">फ़ाइल देखें</string>
+    <string name="title_urgent_reminder">ज़रूरी रिमाइंडर</string>
+    <string name="tile_label">तुरंत जोड़ें</string>
+    <string name="widget_label">Until Done रिमाइंडर</string>
+    <string name="shortcut_quick_add_short">तुरंत जोड़ें</string>
+    <string name="shortcut_quick_add_long">तुरंत नोट या रिमाइंडर सेव करें</string>
+
+    <!-- Tabs & Navigation -->
+    <string name="tab_inbox">इनबॉक्स</string>
+    <string name="tab_inbox_count">इनबॉक्स (%1$d)</string>
+    <string name="tab_reminders">रिमाइंडर</string>
+    <string name="tab_reminders_count">रिमाइंडर (%1$d)</string>
+    <string name="tab_history">इतिहास</string>
+    <string name="btn_fast_add">+ तुरंत जोड़ें</string>
+    <string name="btn_quick_add">+ जोड़ें</string>
+    <string name="btn_back">वापस</string>
+    <string name="btn_cancel">रद्द करें</string>
+    <string name="btn_save">सेव करें</string>
+    <string name="btn_delete">हटाएं</string>
+    <string name="btn_edit">बदलें</string>
+    <string name="btn_clear">साफ़ करें</string>
+    <string name="btn_enable">चालू करें</string>
+    <string name="btn_ok">ठीक है</string>
+
+    <!-- Search & Tags -->
+    <string name="hint_search">नोट्स, रिमाइंडर या फ़ाइलें खोजें…</string>
+    <string name="tag_all">सभी</string>
+    <string name="tag_add_short">+ टैग</string>
+    <string name="tag_add_new">+ नया टैग</string>
+    <string name="tag_dialog_new">नया टैग</string>
+    <string name="tag_dialog_edit">टैग बदलें</string>
+    <string name="tag_hint_name">टैग का नाम (जैसे: काम, घर, पढ़ना)</string>
+    <string name="tag_label_color">रंग चुनें</string>
+    <string name="tag_err_empty">टैग का नाम खाली नहीं हो सकता</string>
+
+    <!-- Empty States & Permissions -->
+    <string name="empty_inbox_title">इनबॉक्स खाली है</string>
+    <string name="empty_inbox_body">कोई आइडिया, नोट या बाद में पढ़ने वाली फ़ाइल सेव करने के लिए "+ तुरंत जोड़ें" दबाएं। आप किसी भी इनबॉक्स नोट को एक टैप में रिमाइंडर बना सकते हैं।</string>
+    <string name="empty_reminders_title">कोई सक्रिय रिमाइंडर नहीं है</string>
+    <string name="empty_reminders_body">स्मार्ट रीट्राई, कस्टम दिनों और स्टिकी अलर्ट के साथ रिमाइंडर सेट करने के लिए "+ तुरंत जोड़ें" दबाएं।</string>
+    <string name="empty_history_title">इतिहास अभी खाली है</string>
+    <string name="empty_history_body">पूरे किए गए काम यहाँ दिखते हैं ताकि आप उन्हें कभी भी देख या वापस ला सकें।</string>
+    <string name="btn_clear_history">पूरा इतिहास साफ़ करें</string>
+    <string name="confirm_clear_history_title">इतिहास साफ़ करें?</string>
+    <string name="confirm_clear_history_msg">इससे सभी पूरे किए गए काम और लॉग स्थायी रूप से हट जाएंगे।</string>
+
+    <string name="perm_notif_missing">नोटिफिकेशन बंद हैं। रिमाइंडर और बैकग्राउंड गार्ड के लिए इन्हें चालू करें।</string>
+    <string name="perm_exact_missing">सटीक अलार्म की अनुमति बंद है। समय पर रिमाइंडर के लिए इसे चालू करें।</string>
+    <string name="perm_battery_restricted">बैटरी ऑप्टिमाइज़ेशन ऐप को बंद कर सकता है। इसे Unrestricted पर सेट करें।</string>
+
+    <!-- Card Actions & Status -->
+    <string name="status_due_now">अभी समय है</string>
+    <string name="status_nagging">रीट्राई · #%1$d</string>
+    <string name="status_snoozed">स्नूज़: %1$s</string>
+    <string name="status_sticky">पिन किया हुआ</string>
+    <string name="status_alarm">अलार्म</string>
+    <string name="status_unlock">अनलॉक पर</string>
+    <string name="status_done_at">पूरा: %1$s</string>
+    <string name="retry_every">हर %1$s में याद दिलाएं</string>
+    <string name="retry_next"> · अगला: %1$s</string>
+
+    <string name="action_done">पूरा हुआ</string>
+    <string name="action_early">जल्दी</string>
+    <string name="action_done_early">समय से पहले पूरा</string>
+    <string name="action_mark_done">पूरा करें</string>
+    <string name="action_schedule">समय तय करें</string>
+    <string name="action_defer">टालें</string>
+    <string name="action_snooze">स्नूज़</string>
+    <string name="action_tomorrow">कल</string>
+    <string name="action_restore">वापस लाएं</string>
+    <string name="action_open">खोलें</string>
+    <string name="action_context_note">कहाँ छोड़ा था</string>
+    <string name="action_remove">हटाएं</string>
+
+    <!-- Checklist -->
+    <string name="checklist_label">चेकलिस्ट / छोटे काम</string>
+    <string name="checklist_summary">चेकलिस्ट · %1$d/%2$d</string>
+    <string name="checklist_more">+%1$d और आइटम (देखने के लिए टैप करें)</string>
+    <string name="checklist_hint_step">नया चरण या आइटम जोड़ें…</string>
+    <string name="checklist_btn_add">+ जोड़ें</string>
+
+    <!-- Attachments -->
+    <string name="att_section">दस्तावेज़ और बाद में पढ़ने के लिंक</string>
+    <string name="att_kind_link">लिंक</string>
+    <string name="att_kind_web_link">वेब लिंक</string>
+    <string name="att_kind_saved_copy">सेव की गई कॉपी</string>
+    <string name="att_kind_file_ref">फ़ाइल लिंक</string>
+    <string name="att_kind_local_ref">लोकल रेफरेंस</string>
+    <string name="att_left_off">यहाँ छोड़ा था: %1$s</string>
+    <string name="att_where_left_off">कहाँ छोड़ा था: %1$s</string>
+    <string name="att_ctx_empty_hint">पेज नंबर या संदर्भ लिखने के लिए \'कहाँ छोड़ा था\' पर टैप करें</string>
+    <string name="att_empty">अभी कोई फ़ाइल या लिंक नहीं जोड़ा गया है। PDF, फोटो या लिंक जोड़ें।</string>
+    <string name="att_btn_file">+ फ़ाइल जोड़ें</string>
+    <string name="att_btn_link">+ वेब लिंक जोड़ें</string>
+    <string name="att_dialog_title">फ़ाइल जोड़ें</string>
+    <string name="att_copy_opt">ऐप में कॉपी सेव करें (सुझाया गया — मूल फ़ाइल हटने पर भी सुरक्षित)</string>
+    <string name="att_ref_opt">सिर्फ़ लोकल लिंक रखें (अतिरिक्त स्टोरेज नहीं लगेगा)</string>
+    <string name="att_ctx_hint">संदर्भ / कहाँ छोड़ा था (जैसे: पेज 42, परिचय पढ़ा)</string>
+    <string name="att_btn_attach">जोड़ें</string>
+    <string name="att_link_title">वेब लिंक जोड़ें</string>
+    <string name="att_link_url_hint">URL (जैसे: https://example.com)</string>
+    <string name="att_link_label_hint">नाम (वैकल्पिक)</string>
+    <string name="att_link_ctx_hint">संदर्भ / कहाँ छोड़ा था (वैकल्पिक)</string>
+    <string name="att_ctx_dialog_title">कहाँ छोड़ा था</string>
+    <string name="att_ctx_dialog_hint">संदर्भ / कहाँ छोड़ा था (जैसे: पेज 18, भाग 3)</string>
+
+    <!-- Fast Add & Quick Capture -->
+    <string name="fast_add_hint_inbox">कोई आइडिया, नोट या पढ़ने का लिंक…</string>
+    <string name="fast_add_hint_rem">क्या काम याद दिलाना है?</string>
+    <string name="fast_add_note_hint">अतिरिक्त जानकारी या लिंक (वैकल्पिक)…</string>
+    <string name="fast_add_sched_cb">रिमाइंडर के रूप में सेव करें (डिफ़ॉल्ट: 1 घंटे बाद)</string>
+    <string name="fast_add_full_editor">पूरा एडिटर</string>
+    <string name="quick_add_hint_title">आइडिया, नोट, लिंक या रिमाइंडर…</string>
+    <string name="quick_add_hint_notes">अतिरिक्त नोट या URL…</string>
+    <string name="quick_add_sched_cb">रिमाइंडर सेट करें</string>
+    <string name="quick_add_scheduled_prefix">सेट समय: %1$s</string>
+
+    <!-- Item Editor -->
+    <string name="mode_inbox">इनबॉक्स नोट</string>
+    <string name="mode_reminder">निर्धारित रिमाइंडर</string>
+    <string name="editor_hint_title">शीर्षक (क्या याद रखना है या बाद में पढ़ना है)</string>
+    <string name="editor_hint_notes">विवरण या नोट्स…</string>
+    <string name="editor_label_tag">टैग</string>
+    <string name="editor_label_datetime">तारीख और समय</string>
+    <string name="preset_1hr">+1 घंटा</string>
+    <string name="preset_30m">+30 मि</string>
+    <string name="preset_7pm">शाम 7:00</string>
+    <string name="preset_tom_9am">कल सुबह 9</string>
+    <string name="preset_pick_time">समय चुनें</string>
+    <string name="editor_label_repeat">दोहराव</string>
+    <string name="repeat_once">एक बार</string>
+    <string name="repeat_daily">रोज़ाना</string>
+    <string name="repeat_custom">चुने हुए दिन</string>
+    <string name="repeat_monthly">मासिक</string>
+    <string name="repeat_after_done">पूरा होने के बाद</string>
+    <string name="repeat_after_label">पूरा होने के कितने दिन बाद फिर याद दिलाएं:</string>
+    <string name="repeat_custom_dialog">पूरा होने के N दिन बाद दोहराएं</string>
+    <string name="editor_label_retry">लगातार याद दिलाने (रीट्राई) का अंतराल</string>
+    <string name="editor_sticky_title">पिन किया हुआ नोटिफिकेशन (Sticky)</string>
+    <string name="editor_sticky_sub">जब तक "पूरा करें" न दबाएं, नोटिफिकेशन नहीं हटेगा</string>
+    <string name="editor_escalate_title">ज़रूरी अलार्म अलर्ट</string>
+    <string name="editor_escalate_sub">2 बार छूटने के बाद तेज़ अलार्म और स्क्रीन अलर्ट बजाएं</string>
+    <string name="editor_unlock_title">फ़ोन अनलॉक करने पर फिर दिखाएं</string>
+    <string name="editor_unlock_sub">छूटा हुआ रिमाइंडर फ़ोन अनलॉक करते ही तुरंत दिखाएं</string>
+    <string name="confirm_delete_title">आइटम हटाएं?</string>
+    <string name="confirm_delete_msg">इसके सभी अलार्म और ऐप में सेव फ़ाइल कॉपी हट जाएंगी।</string>
+
+    <!-- Share Capture -->
+    <string name="share_hint_title">शीर्षक</string>
+    <string name="share_hint_notes">नोट्स</string>
+    <string name="share_url_detected">वेब लिंक मिला: %1$s</string>
+    <string name="share_files_count">फ़ाइलें (%1$d): %2$s</string>
+    <string name="share_copy_cb">ऐप में कॉपी सेव करें (ताकि ऑफ़लाइन भी सुरक्षित रहे)</string>
+    <string name="share_ctx_hint">संदर्भ / कहाँ छोड़ा था (जैसे: पेज 12)</string>
+    <string name="share_btn_inbox">इनबॉक्स</string>
+    <string name="share_btn_schedule">समय तय करें</string>
+
+    <!-- Defer & History -->
+    <string name="defer_title">कब तक टालें / स्नूज़ करें</string>
+    <string name="defer_15m">15 मिनट बाद</string>
+    <string name="defer_1h">1 घंटे बाद</string>
+    <string name="defer_tonight">आज रात · 8:00 PM</string>
+    <string name="defer_tomorrow">कल सुबह · 9:00 AM</string>
+    <string name="defer_weekend">इस वीकेंड · शनि 10:00 AM</string>
+    <string name="defer_custom">तारीख और समय खुद चुनें…</string>
+    <string name="hist_completed">पूरा हुआ: %1$s</string>
+    <string name="hist_early"> · समय से पहले</string>
+    <string name="hist_repeating"> · दोहराव वाला</string>
+
+    <!-- Date / Repeat / Retry Labels -->
+    <string name="rel_today">आज · %1$s</string>
+    <string name="rel_tomorrow">कल · %1$s</string>
+    <string name="rel_yesterday">बीता कल · %1$s</string>
+    <string name="rep_weekdays">सोम–शुक्र</string>
+    <string name="rep_weekends">शनि–रवि</string>
+    <string name="rep_after_one">पूरा होने के 1 दिन बाद</string>
+    <string name="rep_after_many">पूरा होने के %1$d दिन बाद</string>
+    <string name="day_short_0">सोम</string>
+    <string name="day_short_1">मंगल</string>
+    <string name="day_short_2">बुध</string>
+    <string name="day_short_3">गुरु</string>
+    <string name="day_short_4">शुक्र</string>
+    <string name="day_short_5">शनि</string>
+    <string name="day_short_6">रवि</string>
+    <string name="day_pill_0">सो</string>
+    <string name="day_pill_1">मं</string>
+    <string name="day_pill_2">बु</string>
+    <string name="day_pill_3">गु</string>
+    <string name="day_pill_4">शु</string>
+    <string name="day_pill_5">श</string>
+    <string name="day_pill_6">र</string>
+    <string name="perm_status_fmt">नोटिफिकेशन: %1$s · अलार्म: %2$s · बैटरी: %3$s · इंटरनेट: कोई नहीं</string>
+    <string name="perm_allowed">चालू</string>
+    <string name="perm_denied">बंद</string>
+    <string name="perm_restricted">सीमित</string>
+    <string name="perm_unrestricted">असीमित</string>
+    <string name="perm_optimized">ऑप्टिमाइज़्ड</string>
+    <string name="retry_default">ऐप डिफ़ॉल्ट</string>
+    <string name="retry_off">बंद</string>
+    <string name="retry_mins">%1$d मि</string>
+    <string name="retry_one_hr">1 घंटा</string>
+    <string name="retry_hrs">%1$d घंटे</string>
+
+    <!-- Settings -->
+    <string name="set_appearance">दिखावट (थीम)</string>
+    <string name="set_appearance_sub">लाइट मोड, डार्क मोड या फ़ोन की थीम चुनें</string>
+    <string name="theme_system">फ़ोन के अनुसार</string>
+    <string name="theme_light">लाइट मोड</string>
+    <string name="theme_dark">डार्क मोड</string>
+    <string name="set_language">भाषा (Language)</string>
+    <string name="set_language_sub">ऐप की भाषा चुनें या फ़ोन की डिफ़ॉल्ट भाषा रखें</string>
+    <string name="lang_system">फ़ोन के अनुसार</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिन्दी (Hindi)</string>
+
+    <string name="set_nagging">स्मार्ट रीट्राई डिफ़ॉल्ट</string>
+    <string name="set_nagging_retry_sub">नोटिफिकेशन छूटने या स्वाइप करने पर दोबारा याद दिलाने का समय</string>
+    <string name="set_nagging_snooze_sub">स्नूज़ बटन की डिफ़ॉल्ट अवधि</string>
+    <string name="set_guardrails">रात्रि सुरक्षा (Quiet Hours)</string>
+    <string name="set_quiet_enable">शांत समय / कटऑफ़ टाइम चालू करें</string>
+    <string name="set_cutoff">शुरू: %1$s</string>
+    <string name="set_ends">समाप्त: %1$s</string>
+    <string name="set_quiet_resume">शांत समय खत्म होने पर फिर याद दिलाएं (बंद = रात भर के लिए रोकें)</string>
+    <string name="set_max_retries">एक रिमाइंडर के लिए अधिकतम रीट्राई संख्या</string>
+    <string name="set_unlimited">असीमित</string>
+
+    <string name="set_digest">दैनिक सुबह का सारांश</string>
+    <string name="set_digest_sub">आज के काम और इनबॉक्स नोट्स का रोज़ाना सारांश</string>
+    <string name="set_digest_time">सारांश समय: %1$s</string>
+
+    <string name="set_backup">लोकल बैकअप और रीस्टोर (100% ऑफ़लाइन)</string>
+    <string name="set_backup_sub">सभी आइटम, टैग, सेटिंग्स, इतिहास और सेव फ़ाइलों को एक .zip फ़ाइल में बैकअप करें।</string>
+    <string name="set_export_zip">बैकअप बनाएं (.zip)</string>
+    <string name="set_restore_btn">बैकअप वापस लाएं</string>
+    <string name="set_auto_backup">लोकल फ़ोल्डर में रोज़ ऑटो-बैकअप</string>
+    <string name="set_pick_folder">ऑटो-बैकअप फ़ोल्डर चुनें</string>
+    <string name="set_change_folder">फ़ोल्डर बदलें</string>
+    <string name="set_backup_now">अभी बैकअप लें</string>
+    <string name="set_auto_none">अभी कोई ऑटो-बैकअप फ़ोल्डर नहीं चुना गया है।</string>
+    <string name="set_auto_last">आख़िरी ऑटो-बैकअप: %1$s</string>
+    <string name="set_auto_ready">फ़ोल्डर जुड़ा है · रोज़ाना ऑटोमैटिक .zip बैकअप के लिए तैयार।</string>
+
+    <string name="set_tags_title">रंगीन टैग</string>
+    <string name="set_tags_add">+ टैग जोड़ें</string>
+    <string name="set_keep_alive">बैकग्राउंड सुरक्षा और अनुमतियां</string>
+    <string name="set_guard_title">स्थायी गार्ड नोटिफिकेशन</string>
+    <string name="set_guard_sub">नोटिफिकेशन पैनल में शांत गार्ड बनाए रखता है ताकि फ़ोन ऐप को बंद न करे</string>
+    <string name="set_battery_ok">बैटरी ऑप्टिमाइज़ेशन: बंद (Unrestricted चालू)</string>
+    <string name="set_battery_fix">बैटरी ऑप्टिमाइज़ेशन बंद करें (सुझाया गया)</string>
+    <string name="set_tile_tip">सुझाव: अपने फ़ोन के क्विक सेटिंग्स पैनल में "तुरंत जोड़ें" टाइल जोड़कर कहीं से भी नोट लिखें।</string>
+    <string name="set_open_sys">ऐप की सिस्टम सेटिंग्स खोलें</string>
+    <string name="set_restore_title">बैकअप रीस्टोर करें</string>
+    <string name="set_restore_msg">बैकअप वापस लाने का तरीका चुनें:</string>
+    <string name="set_restore_replace">पुराना डेटा बदलें</string>
+    <string name="set_restore_merge">मौजूदा डेटा में मिलाएं</string>
+
+    <!-- Viewer & Urgent Alert -->
+    <string name="viewer_external">बाहरी ऐप</string>
+    <string name="viewer_prev">पिछला</string>
+    <string name="viewer_next">अगला</string>
+    <string name="viewer_use_page">पेज # डालें</string>
+    <string name="viewer_ctx_hint">कहाँ छोड़ा था (जैसे: पेज 4, भाग 2)…</string>
+    <string name="viewer_save_note">नोट सेव करें</string>
+    <string name="urgent_badge">ज़रूरी रिमाइंडर · रीट्राई #%1$d</string>
+    <string name="urgent_tomorrow">कल पर टालें</string>
+
+    <!-- Notifications & Widget -->
+    <string name="notif_followup">रीट्राई #%1$d</string>
+    <string name="notif_att_one"> · 1 फ़ाइल</string>
+    <string name="notif_att_many"> · %1$d फ़ाइलें</string>
+    <string name="notif_next_retry"> · अगला रीट्राई %1$s</string>
+    <string name="notif_attached">संलग्न: %1$s</string>
+    <string name="notif_sticky_line">पिन किया हुआ: पूरा करने तक नहीं हटेगा</string>
+    <string name="notif_urgent_prefix">ज़रूरी: %1$s</string>
+    <string name="guard_title_empty">Until Done · सुरक्षा चालू</string>
+    <string name="guard_title_one">Until Done · 1 सक्रिय रिमाइंडर</string>
+    <string name="guard_title_many">Until Done · %1$d सक्रिय रिमाइंडर</string>
+    <string name="guard_body_nag_one">1 रिमाइंडर पूरा होने का इंतज़ार कर रहा है</string>
+    <string name="guard_body_nag_many">%1$d रिमाइंडर पूरे होने का इंतज़ार कर रहे हैं</string>
+    <string name="guard_body_next">अगला: %1$s (%2$s)</string>
+    <string name="guard_body_idle">ऑफ़लाइन सुरक्षा चालू · तुरंत लिखने के लिए "+ जोड़ें" दबाएं</string>
+    <string name="digest_title_one">सुबह का सारांश · 1 काम बाकी है</string>
+    <string name="digest_title_many">सुबह का सारांश · %1$d काम बाकी हैं</string>
+    <string name="digest_nagging">%1$d अभी चालू · </string>
+    <string name="digest_inbox">%1$d इनबॉक्स में</string>
+    <string name="digest_today">आज: %1$s</string>
+    <string name="widget_sub">%1$d सक्रिय · %2$d इनबॉक्स</string>
+    <string name="widget_empty">सब काम पूरे हैं! कुछ जोड़ने के लिए "+ जोड़ें" दबाएं।</string>
+
+    <!-- Toasts -->
+    <string name="toast_enter_title">कृपया शीर्षक लिखें</string>
+    <string name="toast_done_early">समय से पहले पूरा! आज का अलार्म रद्द · अगला: %1$s</string>
+    <string name="toast_done_next">पूरा हुआ! अगला रिमाइंडर: %1$s</string>
+    <string name="toast_marked_done">पूरा चिह्नित किया गया</string>
+    <string name="toast_snoozed">%1$d मिनट के लिए स्नूज़ किया गया</string>
+    <string name="toast_tomorrow">कल पर टाल दिया गया</string>
+    <string name="toast_restored_inbox">इनबॉक्स में वापस लाया गया</string>
+    <string name="toast_restored_rem">रिमाइंडर में वापस लाया गया</string>
+    <string name="toast_saved_inbox">इनबॉक्स में सेव किया गया</string>
+    <string name="toast_sched_ok">रिमाइंडर सेट हो गया</string>
+    <string name="toast_deferred">%1$s तक टाला गया</string>
+    <string name="toast_export_ok">बैकअप सफलतापूर्वक एक्सपोर्ट हो गया!</string>
+    <string name="toast_autobackup_ok">ऑटो-बैकअप फ़ोल्डर में सेव हो गया!</string>
+    <string name="toast_folder_saved">ऑटो-बैकअप फ़ोल्डर सेव हो गया!</string>
+    <string name="toast_ctx_saved">संदर्भ नोट सेव हो गया</string>
+    <string name="toast_restored_counts">%1$d आइटम, %2$d टैग और %3$d फ़ाइलें रीस्टोर हुईं।</string>
+</resources>

@@ -43,6 +43,7 @@ public final class BackupJsonCodec {
         settingsObj.put("resumeAfterQuietHours", bundle.settings.resumeAfterQuietHours);
         settingsObj.put("maxRetryCount", bundle.settings.maxRetryCount);
         settingsObj.put("themeMode", bundle.settings.themeMode);
+        settingsObj.put("languageMode", bundle.settings.languageMode);
         settingsObj.put("keepAliveNotificationEnabled", bundle.settings.keepAliveNotificationEnabled);
         settingsObj.put("morningDigestEnabled", bundle.settings.morningDigestEnabled);
         settingsObj.put("morningDigestMinutes", bundle.settings.morningDigestMinutes);
@@ -153,6 +154,7 @@ public final class BackupJsonCodec {
             bundle.settings.resumeAfterQuietHours = settingsObj.optBoolean("resumeAfterQuietHours", false);
             bundle.settings.maxRetryCount = settingsObj.optInt("maxRetryCount", 6);
             bundle.settings.themeMode = settingsObj.optInt("themeMode", AppSettings.THEME_SYSTEM);
+            bundle.settings.languageMode = settingsObj.optInt("languageMode", AppSettings.LANG_SYSTEM);
             bundle.settings.keepAliveNotificationEnabled =
                     settingsObj.optBoolean("keepAliveNotificationEnabled", true);
             bundle.settings.morningDigestEnabled =

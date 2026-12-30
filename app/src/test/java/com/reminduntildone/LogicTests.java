@@ -245,6 +245,7 @@ public class LogicTests {
         bundle.settings.defaultRetryMinutes = 60;
         bundle.settings.quietStartMinutes = 22 * 60 + 30;
         bundle.settings.themeMode = AppSettings.THEME_DARK;
+        bundle.settings.languageMode = AppSettings.LANG_HINDI;
         bundle.settings.keepAliveNotificationEnabled = false;
         bundle.tags.add(new Tag(1, "tag-1", "Read", 0xFFD97706));
 
@@ -289,6 +290,7 @@ public class LogicTests {
 
         assertEquals(60, decoded.settings.defaultRetryMinutes, "Settings retry");
         assertEquals(AppSettings.THEME_DARK, decoded.settings.themeMode, "Settings themeMode");
+        assertEquals(AppSettings.LANG_HINDI, decoded.settings.languageMode, "Settings languageMode");
         assertTrue(!decoded.settings.keepAliveNotificationEnabled, "Settings keepAlive preserved");
         assertEquals(1, decoded.tags.size(), "Tags count");
         assertEquals(1, decoded.items.size(), "Items count");

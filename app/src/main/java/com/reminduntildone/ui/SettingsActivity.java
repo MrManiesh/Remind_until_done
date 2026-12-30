@@ -3,10 +3,10 @@ package com.reminduntildone.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -19,17 +19,21 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.alarm.NotificationHelper;
+import com.reminduntildone.backup.AutoBackupManager;
 import com.reminduntildone.backup.BackupManager;
 import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.data.SettingsStore;
-import com.reminduntildone.logic.RetryPolicy;
 import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.Tag;
+import com.reminduntildone.service.KeepAliveService;
+import com.reminduntildone.widget.ReminderWidgetProvider;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -45,6 +49,7 @@ public class SettingsActivity extends Activity {
     private ReminderRepository repo;
 
     private LinearLayout themeRow;
+    private LinearLayout langRow;
     private LinearLayout retryRow;
     private LinearLayout snoozeRow;
     private Switch quietSwitch;
@@ -61,6 +66,11 @@ public class SettingsActivity extends Activity {
     private LinearLayout maxRetryRow;
     private LinearLayout tagsList;
     private TextView permStatusTv;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,7 +103,7 @@ public class SettingsActivity extends Activity {
         topBar.setPadding(hPad, UiTheme.dp(this, 12), hPad, UiTheme.dp(this, 12));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("Back");
+        backBtn.setText(R.string.btn_back);
         backBtn.setTextSize(15f);
         backBtn.setTypeface(Typeface.DEFAULT_BOLD);
         backBtn.setTextColor(UiTheme.primary(this));
@@ -102,7 +112,7 @@ public class SettingsActivity extends Activity {
         topBar.addView(backBtn);
 
         TextView titleTv = new TextView(this);
-        titleTv.setText("Settings & Backup");
+        titleTv.setText(R.string.title_settings);
         titleTv.setTextSize(18f);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setTextColor(UiTheme.textPrimary(this));
@@ -114,32 +124,41 @@ public class SettingsActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(hPad, UiTheme.dp(this, 10), hPad, UiTheme.dp(this, 36));
 
-        // 0. Appearance (Light / Dark / System)
+        // 0. Appearance & Language
         LinearLayout themeCard = makeCard();
-        themeCard.addView(makeSectionTitle("Appearance"));
-        themeCard.addView(makeSubLabel("Choose Light mode, Dark mode, or follow your device theme"));
+        themeCard.addView(makeSectionTitle(getString(R.string.set_appearance)));
+        themeCard.addView(makeSubLabel(getString(R.string.set_appearance_sub)));
         themeRow = makeHorizontalChipsContainer(themeCard);
+
+        TextView langTitle = makeSectionTitle(getString(R.string.set_language));
+        LinearLayout.LayoutParams ltp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ltp.topMargin = UiTheme.dp(this, 14);
+        ltp.bottomMargin = UiTheme.dp(this, 4);
+        themeCard.addView(langTitle, ltp);
+        themeCard.addView(makeSubLabel(getString(R.string.set_language_sub)));
+        langRow = makeHorizontalChipsContainer(themeCard);
         body.addView(themeCard);
 
         // 1. Retry & Snooze Defaults
         LinearLayout retryCard = makeCard();
-        retryCard.addView(makeSectionTitle("Smart Nagging Defaults"));
-        retryCard.addView(makeSubLabel("Default retry interval if notification is missed or dismissed"));
+        retryCard.addView(makeSectionTitle(getString(R.string.set_nagging)));
+        retryCard.addView(makeSubLabel(getString(R.string.set_nagging_retry_sub)));
         retryRow = makeHorizontalChipsContainer(retryCard);
 
-        retryCard.addView(makeSubLabelWithMargin("Default Snooze button duration"));
+        retryCard.addView(makeSubLabelWithMargin(getString(R.string.set_nagging_snooze_sub)));
         snoozeRow = makeHorizontalChipsContainer(retryCard);
         body.addView(retryCard);
 
         // 2. Retry Guardrails
         LinearLayout guardCard = makeCard();
-        guardCard.addView(makeSectionTitle("Retry Guardrails (Overnight Protection)"));
+        guardCard.addView(makeSectionTitle(getString(R.string.set_guardrails)));
 
         LinearLayout qRow = new LinearLayout(this);
         qRow.setOrientation(LinearLayout.HORIZONTAL);
         qRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView qLbl = new TextView(this);
-        qLbl.setText("Enable Quiet Hours / Cutoff Time");
+        qLbl.setText(R.string.set_quiet_enable);
         qLbl.setTextSize(14.5f);
         qLbl.setTextColor(UiTheme.textPrimary(this));
         qRow.addView(qLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -172,7 +191,7 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rrp.topMargin = UiTheme.dp(this, 12);
         TextView resLbl = new TextView(this);
-        resLbl.setText("Resume retrying when quiet hours end (OFF = stop retrying for the night)");
+        resLbl.setText(R.string.set_quiet_resume);
         resLbl.setTextSize(13f);
         resLbl.setTextColor(UiTheme.textSecondary(this));
         resRow.addView(resLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -184,18 +203,18 @@ public class SettingsActivity extends Activity {
         resRow.addView(resumeQuietSwitch);
         guardCard.addView(resRow, rrp);
 
-        guardCard.addView(makeSubLabelWithMargin("Max retries per reminder occurrence"));
+        guardCard.addView(makeSubLabelWithMargin(getString(R.string.set_max_retries)));
         maxRetryRow = makeHorizontalChipsContainer(guardCard);
         body.addView(guardCard);
 
         // 2b. Daily Morning Digest
         LinearLayout digestCard = makeCard();
-        digestCard.addView(makeSectionTitle("Daily Morning Digest"));
+        digestCard.addView(makeSectionTitle(getString(R.string.set_digest)));
         LinearLayout dRow = new LinearLayout(this);
         dRow.setOrientation(LinearLayout.HORIZONTAL);
         dRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView dLbl = new TextView(this);
-        dLbl.setText("Daily summary of tasks due today & Inbox");
+        dLbl.setText(R.string.set_digest_sub);
         dLbl.setTextSize(14f);
         dLbl.setTextColor(UiTheme.textPrimary(this));
         dRow.addView(dLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -218,8 +237,8 @@ public class SettingsActivity extends Activity {
 
         // 3. Local Backup & Restore
         LinearLayout backupCard = makeCard();
-        backupCard.addView(makeSectionTitle("Local Backup & Restore (100% Offline)"));
-        backupCard.addView(makeSubLabel("Export a single .zip file containing all items, tags, settings, history, and internal attachments."));
+        backupCard.addView(makeSectionTitle(getString(R.string.set_backup)));
+        backupCard.addView(makeSubLabel(getString(R.string.set_backup_sub)));
 
         LinearLayout bBtns = new LinearLayout(this);
         bBtns.setOrientation(LinearLayout.HORIZONTAL);
@@ -228,7 +247,7 @@ public class SettingsActivity extends Activity {
         bblp.topMargin = UiTheme.dp(this, 12);
 
         TextView exportBtn = new TextView(this);
-        exportBtn.setText("Export Backup (.zip)");
+        exportBtn.setText(R.string.set_export_zip);
         exportBtn.setGravity(Gravity.CENTER);
         exportBtn.setTextSize(13.5f);
         exportBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -238,7 +257,7 @@ public class SettingsActivity extends Activity {
         exportBtn.setOnClickListener(v -> launchExport());
 
         TextView importBtn = new TextView(this);
-        importBtn.setText("Restore Backup");
+        importBtn.setText(R.string.set_restore_btn);
         importBtn.setGravity(Gravity.CENTER);
         importBtn.setTextSize(13.5f);
         importBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -260,7 +279,7 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         abrp.topMargin = UiTheme.dp(this, 14);
         TextView abLbl = new TextView(this);
-        abLbl.setText("Auto-Backup Daily to Local Folder");
+        abLbl.setText(R.string.set_auto_backup);
         abLbl.setTextSize(14f);
         abLbl.setTextColor(UiTheme.textPrimary(this));
         abRow.addView(abLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -282,7 +301,7 @@ public class SettingsActivity extends Activity {
         abbLp.topMargin = UiTheme.dp(this, 8);
         autoBackupFolderBtn = makePillButton(v -> launchPickAutoBackupFolder());
         TextView backupNowBtn = makePillButton(v -> runAutoBackupNow());
-        backupNowBtn.setText("Backup Now");
+        backupNowBtn.setText(R.string.set_backup_now);
         LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         fLp.rightMargin = UiTheme.dp(this, 8);
         abBtns.addView(autoBackupFolderBtn, fLp);
@@ -292,7 +311,6 @@ public class SettingsActivity extends Activity {
 
         autoBackupStatusTv = makeSubLabelWithMargin("");
         backupCard.addView(autoBackupStatusTv);
-
         body.addView(backupCard);
 
         // 4. Tags Manager
@@ -300,10 +318,10 @@ public class SettingsActivity extends Activity {
         LinearLayout th = new LinearLayout(this);
         th.setOrientation(LinearLayout.HORIZONTAL);
         th.setGravity(Gravity.CENTER_VERTICAL);
-        TextView tTitle = makeSectionTitle("Color-Coded Tags");
+        TextView tTitle = makeSectionTitle(getString(R.string.set_tags_title));
         th.addView(tTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView addTagBtn = new TextView(this);
-        addTagBtn.setText("+ Add Tag");
+        addTagBtn.setText(R.string.set_tags_add);
         addTagBtn.setTextSize(13f);
         addTagBtn.setTypeface(Typeface.DEFAULT_BOLD);
         addTagBtn.setTextColor(UiTheme.primary(this));
@@ -316,9 +334,9 @@ public class SettingsActivity extends Activity {
         tagsCard.addView(tagsList);
         body.addView(tagsCard);
 
-        // 5. System, Background Keep-Alive & Battery Protection
+        // 5. Background Keep-Alive & Battery Protection
         LinearLayout sysCard = makeCard();
-        sysCard.addView(makeSectionTitle("Background Keep-Alive & Permissions"));
+        sysCard.addView(makeSectionTitle(getString(R.string.set_keep_alive)));
 
         LinearLayout kaRow = new LinearLayout(this);
         kaRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -326,12 +344,12 @@ public class SettingsActivity extends Activity {
         LinearLayout kaCol = new LinearLayout(this);
         kaCol.setOrientation(LinearLayout.VERTICAL);
         TextView kaTitle = new TextView(this);
-        kaTitle.setText("Permanent Guard Notification");
+        kaTitle.setText(R.string.set_guard_title);
         kaTitle.setTextSize(14.5f);
         kaTitle.setTextColor(UiTheme.textPrimary(this));
         kaCol.addView(kaTitle);
         TextView kaSub = new TextView(this);
-        kaSub.setText("Keeps a silent ongoing notification in the panel so Android/OEM killers keep the app awake");
+        kaSub.setText(R.string.set_guard_sub);
         kaSub.setTextSize(12f);
         kaSub.setTextColor(UiTheme.textSecondary(this));
         kaCol.addView(kaSub);
@@ -341,7 +359,7 @@ public class SettingsActivity extends Activity {
         keepAliveSwitch.setOnCheckedChangeListener((b, checked) -> {
             settings.keepAliveNotificationEnabled = checked;
             SettingsStore.save(this, settings);
-            com.reminduntildone.service.KeepAliveService.sync(this);
+            KeepAliveService.sync(this);
         });
         kaRow.addView(keepAliveSwitch);
         sysCard.addView(kaRow);
@@ -366,7 +384,7 @@ public class SettingsActivity extends Activity {
         sysCard.addView(permStatusTv, pslp);
 
         TextView tileTip = new TextView(this);
-        tileTip.setText("Tip: Edit your Android Quick Settings shade and drag \"Quick Capture\" into your tiles to add notes from anywhere on your phone.");
+        tileTip.setText(R.string.set_tile_tip);
         tileTip.setTextSize(12.5f);
         tileTip.setTextColor(UiTheme.textMuted(this));
         LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(
@@ -375,7 +393,7 @@ public class SettingsActivity extends Activity {
         sysCard.addView(tileTip, ttlp);
 
         TextView appSettingsBtn = new TextView(this);
-        appSettingsBtn.setText("Open App System Settings");
+        appSettingsBtn.setText(R.string.set_open_sys);
         appSettingsBtn.setTextSize(13f);
         appSettingsBtn.setTypeface(Typeface.DEFAULT_BOLD);
         appSettingsBtn.setTextColor(UiTheme.primary(this));
@@ -463,6 +481,7 @@ public class SettingsActivity extends Activity {
 
     private void refreshUi() {
         refreshThemeChips();
+        refreshLangChips();
         refreshRetryChips();
         refreshSnoozeChips();
         quietSwitch.setChecked(settings.quietHoursEnabled);
@@ -481,7 +500,11 @@ public class SettingsActivity extends Activity {
     private void refreshThemeChips() {
         themeRow.removeAllViews();
         int[] modes = {AppSettings.THEME_SYSTEM, AppSettings.THEME_LIGHT, AppSettings.THEME_DARK};
-        String[] labels = {"System Default", "Light Mode", "Dark Mode"};
+        String[] labels = {
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark)
+        };
         for (int i = 0; i < modes.length; i++) {
             final int mode = modes[i];
             boolean active = settings.themeMode == mode;
@@ -496,11 +519,35 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    private void refreshLangChips() {
+        langRow.removeAllViews();
+        int[] modes = {AppSettings.LANG_SYSTEM, AppSettings.LANG_ENGLISH, AppSettings.LANG_HINDI};
+        String[] labels = {
+                getString(R.string.lang_system),
+                getString(R.string.lang_english),
+                getString(R.string.lang_hindi)
+        };
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            boolean active = settings.languageMode == mode;
+            TextView chip = makeChip(labels[i], active, v -> {
+                if (settings.languageMode != mode) {
+                    settings.languageMode = mode;
+                    SettingsStore.save(this, settings);
+                    KeepAliveService.sync(this);
+                    ReminderWidgetProvider.updateAll(this);
+                    recreate();
+                }
+            });
+            langRow.addView(chip);
+        }
+    }
+
     private void refreshRetryChips() {
         retryRow.removeAllViews();
         for (int opt : RETRY_OPTIONS) {
             boolean active = settings.defaultRetryMinutes == opt;
-            TextView chip = makeChip(RetryPolicy.formatIntervalLabel(opt), active, v -> {
+            TextView chip = makeChip(LocalizedFormat.formatIntervalLabel(this, opt), active, v -> {
                 settings.defaultRetryMinutes = opt;
                 SettingsStore.save(this, settings);
                 refreshRetryChips();
@@ -513,7 +560,7 @@ public class SettingsActivity extends Activity {
         snoozeRow.removeAllViews();
         for (int opt : SNOOZE_OPTIONS) {
             boolean active = settings.defaultSnoozeMinutes == opt;
-            TextView chip = makeChip(opt + " min", active, v -> {
+            TextView chip = makeChip(getString(R.string.retry_mins, opt), active, v -> {
                 settings.defaultSnoozeMinutes = opt;
                 SettingsStore.save(this, settings);
                 refreshSnoozeChips();
@@ -523,8 +570,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void refreshQuietUi() {
-        quietStartBtn.setText("Cutoff: " + RetryPolicy.formatMinutesOfDay(settings.quietStartMinutes));
-        quietEndBtn.setText("Ends: " + RetryPolicy.formatMinutesOfDay(settings.quietEndMinutes));
+        quietStartBtn.setText(getString(R.string.set_cutoff,
+                LocalizedFormat.formatMinutesOfDay(this, settings.quietStartMinutes)));
+        quietEndBtn.setText(getString(R.string.set_ends,
+                LocalizedFormat.formatMinutesOfDay(this, settings.quietEndMinutes)));
         quietStartBtn.setEnabled(settings.quietHoursEnabled);
         quietEndBtn.setEnabled(settings.quietHoursEnabled);
         resumeQuietSwitch.setEnabled(settings.quietHoursEnabled);
@@ -538,7 +587,7 @@ public class SettingsActivity extends Activity {
         maxRetryRow.removeAllViews();
         for (int opt : MAX_RETRY_OPTIONS) {
             boolean active = settings.maxRetryCount == opt;
-            String label = opt == 0 ? "Unlimited" : String.valueOf(opt);
+            String label = opt == 0 ? getString(R.string.set_unlimited) : String.valueOf(opt);
             TextView chip = makeChip(label, active, v -> {
                 settings.maxRetryCount = opt;
                 SettingsStore.save(this, settings);
@@ -588,22 +637,22 @@ public class SettingsActivity extends Activity {
     }
 
     private void refreshDigestUi() {
-        digestTimeBtn.setText("Digest Time: " + RetryPolicy.formatMinutesOfDay(settings.morningDigestMinutes));
+        digestTimeBtn.setText(getString(R.string.set_digest_time,
+                LocalizedFormat.formatMinutesOfDay(this, settings.morningDigestMinutes)));
         digestTimeBtn.setEnabled(settings.morningDigestEnabled);
         digestTimeBtn.setAlpha(settings.morningDigestEnabled ? 1f : 0.45f);
     }
 
     private void refreshAutoBackupUi() {
         boolean hasFolder = settings.autoBackupTreeUri != null && !settings.autoBackupTreeUri.isEmpty();
-        autoBackupFolderBtn.setText(hasFolder ? "Change Folder" : "Pick Auto-Backup Folder");
+        autoBackupFolderBtn.setText(hasFolder ? R.string.set_change_folder : R.string.set_pick_folder);
         if (!hasFolder) {
-            autoBackupStatusTv.setText("No auto-backup folder selected yet.");
+            autoBackupStatusTv.setText(R.string.set_auto_none);
         } else if (settings.lastAutoBackupAt > 0) {
-            autoBackupStatusTv.setText("Last auto-backup: "
-                    + com.reminduntildone.logic.RecurrenceEngine.formatTrigger(
-                            settings.lastAutoBackupAt, System.currentTimeMillis(), java.time.ZoneId.systemDefault()));
+            autoBackupStatusTv.setText(getString(R.string.set_auto_last,
+                    LocalizedFormat.formatTrigger(this, settings.lastAutoBackupAt, System.currentTimeMillis(), ZoneId.systemDefault())));
         } else {
-            autoBackupStatusTv.setText("Folder linked · Ready for daily automatic .zip backup.");
+            autoBackupStatusTv.setText(R.string.set_auto_ready);
         }
     }
 
@@ -617,12 +666,12 @@ public class SettingsActivity extends Activity {
 
     private void runAutoBackupNow() {
         try {
-            com.reminduntildone.backup.AutoBackupManager.runNow(this);
+            AutoBackupManager.runNow(this);
             settings = SettingsStore.load(this);
             refreshAutoBackupUi();
-            Toast.makeText(this, "Auto-backup saved to folder!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_autobackup_ok), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, "Auto-backup failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -652,7 +701,7 @@ public class SettingsActivity extends Activity {
             row.addView(nameTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView editBtn = new TextView(this);
-            editBtn.setText("Edit");
+            editBtn.setText(R.string.btn_edit);
             editBtn.setTextSize(13f);
             editBtn.setTextColor(UiTheme.primary(this));
             editBtn.setPadding(UiTheme.dp(this, 10), UiTheme.dp(this, 4), UiTheme.dp(this, 10), UiTheme.dp(this, 4));
@@ -660,7 +709,7 @@ public class SettingsActivity extends Activity {
             row.addView(editBtn);
 
             TextView delBtn = new TextView(this);
-            delBtn.setText("Delete");
+            delBtn.setText(R.string.btn_delete);
             delBtn.setTextSize(13f);
             delBtn.setTextColor(UiTheme.urgent(this));
             delBtn.setPadding(UiTheme.dp(this, 8), UiTheme.dp(this, 4), 0, UiTheme.dp(this, 4));
@@ -681,19 +730,19 @@ public class SettingsActivity extends Activity {
         boolean batteryExempt = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
 
         if (batteryExempt) {
-            batteryOptBtn.setText("Battery Optimization: Unrestricted (Active)");
+            batteryOptBtn.setText(R.string.set_battery_ok);
             batteryOptBtn.setTextColor(UiTheme.teal(this));
             batteryOptBtn.setBackground(UiTheme.cardDrawable(this, UiTheme.tealSoft(this), UiTheme.teal(this), 12));
         } else {
-            batteryOptBtn.setText("Disable Battery Optimization (Recommended)");
+            batteryOptBtn.setText(R.string.set_battery_fix);
             batteryOptBtn.setTextColor(0xFFFFFFFF);
             batteryOptBtn.setBackground(UiTheme.rippleCard(this, UiTheme.primary(this), 0, 12));
         }
 
-        String msg = "Notifications: " + (notifOk ? "Allowed" : "Denied")
-                + " · Exact Alarms: " + (exactOk ? "Allowed" : "Restricted")
-                + " · Battery: " + (batteryExempt ? "Unrestricted" : "Optimized")
-                + " · Internet: None";
+        String msg = getString(R.string.perm_status_fmt,
+                getString(notifOk ? R.string.perm_allowed : R.string.perm_denied),
+                getString(exactOk ? R.string.perm_allowed : R.string.perm_restricted),
+                getString(batteryExempt ? R.string.perm_unrestricted : R.string.perm_optimized));
         permStatusTv.setText(msg);
     }
 
@@ -733,9 +782,9 @@ public class SettingsActivity extends Activity {
         if (requestCode == REQ_EXPORT_BACKUP) {
             try {
                 BackupManager.exportZip(this, uri);
-                Toast.makeText(this, "Backup exported successfully!", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.toast_export_ok), Toast.LENGTH_LONG).show();
             } catch (Exception e) {
-                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
             }
         } else if (requestCode == REQ_PICK_AUTO_BACKUP_DIR) {
             int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -751,14 +800,14 @@ public class SettingsActivity extends Activity {
             SettingsStore.save(this, settings);
             autoBackupSwitch.setChecked(true);
             refreshAutoBackupUi();
-            Toast.makeText(this, "Auto-backup folder saved!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_folder_saved), Toast.LENGTH_SHORT).show();
         } else if (requestCode == REQ_IMPORT_BACKUP) {
             new AlertDialog.Builder(this)
-                    .setTitle("Restore Backup")
-                    .setMessage("Choose how to restore this backup:")
-                    .setPositiveButton("Replace All Data", (d, w) -> runRestore(uri, true))
-                    .setNeutralButton("Merge with Existing", (d, w) -> runRestore(uri, false))
-                    .setNegativeButton("Cancel", null)
+                    .setTitle(R.string.set_restore_title)
+                    .setMessage(R.string.set_restore_msg)
+                    .setPositiveButton(R.string.set_restore_replace, (d, w) -> runRestore(uri, true))
+                    .setNeutralButton(R.string.set_restore_merge, (d, w) -> runRestore(uri, false))
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .show();
         }
     }
@@ -767,15 +816,17 @@ public class SettingsActivity extends Activity {
         try {
             BackupManager.RestoreResult res = BackupManager.importBackup(this, uri, replace);
             settings = SettingsStore.load(this);
+            KeepAliveService.sync(this);
+            ReminderWidgetProvider.updateAll(this);
             refreshUi();
             Intent uiRefresh = new Intent(RemindApp.ACTION_DATA_CHANGED);
             uiRefresh.setPackage(getPackageName());
             sendBroadcast(uiRefresh);
             Toast.makeText(this,
-                    "Restored " + res.itemsCount + " items, " + res.tagsCount + " tags, " + res.attachmentsCount + " attachments.",
+                    getString(R.string.toast_restored_counts, res.itemsCount, res.tagsCount, res.attachmentsCount),
                     Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "Restore failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 }

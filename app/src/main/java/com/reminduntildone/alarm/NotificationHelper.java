@@ -15,12 +15,13 @@ import android.os.Build;
 import com.reminduntildone.R;
 import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.data.SettingsStore;
-import com.reminduntildone.logic.RecurrenceEngine;
 import com.reminduntildone.logic.RetryPolicy;
 import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.Attachment;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
+import com.reminduntildone.ui.LocaleHelper;
+import com.reminduntildone.ui.LocalizedFormat;
 import com.reminduntildone.ui.MainActivity;
 import com.reminduntildone.ui.QuickAddActivity;
 
@@ -107,6 +108,7 @@ public final class NotificationHelper {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
+        Context loc = LocaleHelper.wrap(context);
         ReminderRepository repo = ReminderRepository.getInstance(context);
         List<ReminderItem> active = repo.getActiveReminders(null, 0L);
         List<ReminderItem> inbox = repo.getInboxItems(null, 0L);
@@ -130,12 +132,14 @@ public final class NotificationHelper {
         }
         if (dueToday == 0 && inbox.isEmpty()) return;
 
-        String title = "Morning Digest · " + dueToday + (dueToday == 1 ? " reminder due" : " reminders due");
+        String title = dueToday == 1
+                ? loc.getString(R.string.digest_title_one)
+                : loc.getString(R.string.digest_title_many, dueToday);
         StringBuilder body = new StringBuilder();
-        if (nagging > 0) body.append(nagging).append(" nagging now · ");
-        body.append(inbox.size()).append(" in Inbox");
+        if (nagging > 0) body.append(loc.getString(R.string.digest_nagging, nagging));
+        body.append(loc.getString(R.string.digest_inbox, inbox.size()));
         if (preview.length() > 0) {
-            body.append("\nToday: ").append(preview);
+            body.append("\n").append(loc.getString(R.string.digest_today, preview.toString()));
         }
 
         Intent openMain = new Intent(context, MainActivity.class);
@@ -157,6 +161,7 @@ public final class NotificationHelper {
 
     public static Notification buildKeepAliveNotification(Context context) {
         ensureChannels(context);
+        Context loc = LocaleHelper.wrap(context);
         ReminderRepository repo = ReminderRepository.getInstance(context);
         List<ReminderItem> active = repo.getActiveReminders(null, 0L);
 
@@ -171,17 +176,25 @@ public final class NotificationHelper {
             }
         }
 
-        String title = active.isEmpty()
-                ? "Until Done · Guard Active"
-                : "Until Done · " + active.size() + (active.size() == 1 ? " active reminder" : " active reminders");
+        String title;
+        if (active.isEmpty()) {
+            title = loc.getString(R.string.guard_title_empty);
+        } else if (active.size() == 1) {
+            title = loc.getString(R.string.guard_title_one);
+        } else {
+            title = loc.getString(R.string.guard_title_many, active.size());
+        }
 
         String body;
-        if (naggingCount > 0) {
-            body = naggingCount + (naggingCount == 1 ? " reminder waiting to be marked Done" : " reminders waiting to be marked Done");
+        if (naggingCount == 1) {
+            body = loc.getString(R.string.guard_body_nag_one);
+        } else if (naggingCount > 1) {
+            body = loc.getString(R.string.guard_body_nag_many, naggingCount);
         } else if (nextItem != null) {
-            body = "Next: " + nextItem.title + " (" + RecurrenceEngine.formatTrigger(nextItem.nextTriggerAt, now, zone) + ")";
+            body = loc.getString(R.string.guard_body_next, nextItem.title,
+                    LocalizedFormat.formatTrigger(loc, nextItem.nextTriggerAt, now, zone));
         } else {
-            body = "Offline guard active · Tap Quick Add to capture anytime";
+            body = loc.getString(R.string.guard_body_idle);
         }
 
         Intent openMain = new Intent(context, MainActivity.class);
@@ -213,7 +226,7 @@ public final class NotificationHelper {
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(
-                        R.drawable.ic_tile_add, "Quick Add", quickAddPi).build())
+                        R.drawable.ic_tile_add, loc.getString(R.string.shortcut_quick_add_short), quickAddPi).build())
                 .build();
     }
 
@@ -243,6 +256,7 @@ public final class NotificationHelper {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
+        Context loc = LocaleHelper.wrap(context);
         ReminderRepository repo = ReminderRepository.getInstance(context);
         AppSettings settings = SettingsStore.load(context);
         List<Attachment> attachments = repo.getAttachmentsForItem(item.id);
@@ -255,21 +269,22 @@ public final class NotificationHelper {
 
         StringBuilder meta = new StringBuilder();
         if (isRetry && item.retryCount > 0) {
-            meta.append("Follow-up #").append(item.retryCount);
+            meta.append(loc.getString(R.string.notif_followup, item.retryCount));
         } else {
-            meta.append(RecurrenceEngine.formatTime(item.hourOfDay, item.minute));
+            meta.append(LocalizedFormat.formatTime(loc, item.hourOfDay, item.minute));
         }
         if (tag != null) {
             meta.append(" · ").append(tag.name);
         }
-        if (!attachments.isEmpty()) {
-            meta.append(" · ").append(attachments.size())
-                    .append(attachments.size() == 1 ? " attachment" : " attachments");
+        if (attachments.size() == 1) {
+            meta.append(loc.getString(R.string.notif_att_one));
+        } else if (attachments.size() > 1) {
+            meta.append(loc.getString(R.string.notif_att_many, attachments.size()));
         }
         int retryMins = RetryPolicy.resolveRetryIntervalMinutes(item, settings);
         if (retryMins > 0 && item.nextRetryAt > 0) {
-            meta.append(" · Next retry ")
-                    .append(RecurrenceEngine.formatTrigger(item.nextRetryAt, System.currentTimeMillis(), ZoneId.systemDefault()));
+            meta.append(loc.getString(R.string.notif_next_retry,
+                    LocalizedFormat.formatTrigger(loc, item.nextRetryAt, System.currentTimeMillis(), ZoneId.systemDefault())));
         }
 
         String contentText = (item.notes != null && !item.notes.trim().isEmpty())
@@ -291,9 +306,13 @@ public final class NotificationHelper {
         PendingIntent tomorrowPi = actionPendingIntent(context, item.id, ReminderActionReceiver.ACTION_TOMORROW, 4);
         PendingIntent deletePi = actionPendingIntent(context, item.id, ReminderActionReceiver.ACTION_NOTIFICATION_DISMISSED, 5);
 
+        String title = useAlarmEscalation
+                ? loc.getString(R.string.notif_urgent_prefix, item.title)
+                : item.title;
+
         Notification.Builder builder = new Notification.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notif_bell)
-                .setContentTitle(useAlarmEscalation ? "URGENT: " + item.title : item.title)
+                .setContentTitle(title)
                 .setContentText(contentText)
                 .setSubText(meta.toString())
                 .setColor(tag != null ? tag.colorHex : 0xFFFF5A36)
@@ -304,11 +323,11 @@ public final class NotificationHelper {
                 .setCategory(useAlarmEscalation ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(
-                        R.drawable.ic_check, "Mark Done", donePi).build())
+                        R.drawable.ic_check, loc.getString(R.string.action_mark_done), donePi).build())
                 .addAction(new Notification.Action.Builder(
-                        R.drawable.ic_snooze, "Snooze", snoozePi).build())
+                        R.drawable.ic_snooze, loc.getString(R.string.action_snooze), snoozePi).build())
                 .addAction(new Notification.Action.Builder(
-                        R.drawable.ic_tomorrow, "Tomorrow", tomorrowPi).build());
+                        R.drawable.ic_tomorrow, loc.getString(R.string.action_tomorrow), tomorrowPi).build());
 
         if (useAlarmEscalation) {
             Intent alertIntent = new Intent(context, com.reminduntildone.ui.AlarmAlertActivity.class);
@@ -324,31 +343,31 @@ public final class NotificationHelper {
         }
 
         Notification.BigTextStyle bigStyle = new Notification.BigTextStyle()
-                .setBigContentTitle(item.title)
-                .bigText(buildBigText(item, meta.toString(), attachments));
+                .setBigContentTitle(title)
+                .bigText(buildBigText(loc, item, meta.toString(), attachments));
         builder.setStyle(bigStyle);
 
         nm.notify(notificationId(item.id), builder.build());
     }
 
-    private static String buildBigText(ReminderItem item, String meta, List<Attachment> attachments) {
+    private static String buildBigText(Context loc, ReminderItem item, String meta, List<Attachment> attachments) {
         StringBuilder sb = new StringBuilder();
         if (item.notes != null && !item.notes.trim().isEmpty()) {
             sb.append(item.notes.trim()).append("\n");
         }
         if (!attachments.isEmpty()) {
             Attachment first = attachments.get(0);
-            sb.append("Attached: ").append(first.displayName);
+            sb.append(loc.getString(R.string.notif_attached, first.displayName));
             if (first.contextNote != null && !first.contextNote.trim().isEmpty()) {
                 sb.append(" (").append(first.contextNote.trim()).append(")");
             }
             if (attachments.size() > 1) {
-                sb.append(" +").append(attachments.size() - 1).append(" more");
+                sb.append(" +").append(attachments.size() - 1);
             }
             sb.append("\n");
         }
         if (item.isSticky) {
-            sb.append("Sticky: stays pinned until marked Done\n");
+            sb.append(loc.getString(R.string.notif_sticky_line)).append("\n");
         }
         sb.append(meta);
         return sb.toString().trim();

@@ -2,6 +2,7 @@ package com.reminduntildone.ui;
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -15,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.data.AttachmentStorage;
@@ -45,6 +47,11 @@ public class QuickAddActivity extends Activity {
     private LinearLayout tagsRow;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         UiTheme.applyActivityTheme(this, true);
         super.onCreate(savedInstanceState);
@@ -72,14 +79,14 @@ public class QuickAddActivity extends Activity {
         card.setPadding(p, p, p, p);
 
         TextView header = new TextView(this);
-        header.setText("Quick Capture");
+        header.setText(R.string.title_quick_add);
         header.setTextSize(18f);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setTextColor(UiTheme.textPrimary(this));
         card.addView(header);
 
         titleEt = new EditText(this);
-        titleEt.setHint("Idea, note, link, or reminder...");
+        titleEt.setHint(R.string.quick_add_hint_title);
         titleEt.setTextSize(16f);
         titleEt.setTextColor(UiTheme.textPrimary(this));
         titleEt.setHintTextColor(UiTheme.textMuted(this));
@@ -89,8 +96,9 @@ public class QuickAddActivity extends Activity {
         card.addView(titleEt, tlp);
 
         noteEt = new EditText(this);
-        noteEt.setHint("Optional details or URL...");
+        noteEt.setHint(R.string.quick_add_hint_notes);
         noteEt.setTextSize(14f);
+        noteEt.setTextColor(UiTheme.textPrimary(this));
         noteEt.setTextColor(UiTheme.textPrimary(this));
         noteEt.setHintTextColor(UiTheme.textMuted(this));
         card.addView(noteEt);
@@ -105,7 +113,7 @@ public class QuickAddActivity extends Activity {
         rebuildTags();
 
         scheduleCb = new CheckBox(this);
-        scheduleCb.setText("Schedule Reminder");
+        scheduleCb.setText(R.string.quick_add_sched_cb);
         scheduleCb.setTextColor(UiTheme.textPrimary(this));
         scheduleCb.setOnCheckedChangeListener((b, checked) -> {
             isReminderMode = checked;
@@ -118,10 +126,10 @@ public class QuickAddActivity extends Activity {
         presetsRow = new LinearLayout(this);
         presetsRow.setOrientation(LinearLayout.HORIZONTAL);
         presetsRow.setVisibility(View.GONE);
-        presetsRow.addView(makePreset("+30m", v -> setRelativeMinutes(30)));
-        presetsRow.addView(makePreset("7:00 PM", v -> setDayTime(LocalDate.now(), 19, 0)));
-        presetsRow.addView(makePreset("Tom. 9 AM", v -> setDayTime(LocalDate.now().plusDays(1), 9, 0)));
-        presetsRow.addView(makePreset("Pick Time", v -> pickCustomTime()));
+        presetsRow.addView(makePreset(getString(R.string.preset_30m), v -> setRelativeMinutes(30)));
+        presetsRow.addView(makePreset(getString(R.string.preset_7pm), v -> setDayTime(LocalDate.now(), 19, 0)));
+        presetsRow.addView(makePreset(getString(R.string.preset_tom_9am), v -> setDayTime(LocalDate.now().plusDays(1), 9, 0)));
+        presetsRow.addView(makePreset(getString(R.string.preset_pick_time), v -> pickCustomTime()));
         card.addView(presetsRow);
 
         schedulePreviewTv = new TextView(this);
@@ -139,7 +147,7 @@ public class QuickAddActivity extends Activity {
         alp.topMargin = UiTheme.dp(this, 14);
 
         TextView cancelBtn = new TextView(this);
-        cancelBtn.setText("Cancel");
+        cancelBtn.setText(R.string.btn_cancel);
         cancelBtn.setTextSize(14f);
         cancelBtn.setTextColor(UiTheme.textSecondary(this));
         cancelBtn.setPadding(UiTheme.dp(this, 14), UiTheme.dp(this, 10), UiTheme.dp(this, 14), UiTheme.dp(this, 10));
@@ -147,7 +155,7 @@ public class QuickAddActivity extends Activity {
         actions.addView(cancelBtn);
 
         TextView saveBtn = new TextView(this);
-        saveBtn.setText("Save");
+        saveBtn.setText(R.string.btn_save);
         saveBtn.setTextSize(14.5f);
         saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
         saveBtn.setTextColor(0xFFFFFFFF);
@@ -230,14 +238,14 @@ public class QuickAddActivity extends Activity {
         long trigger = RecurrenceEngine.computeInitialTrigger(
                 pickedDate, pickedHour, pickedMinute, ReminderItem.RepeatType.NONE, 0,
                 System.currentTimeMillis(), false, ZoneId.systemDefault());
-        schedulePreviewTv.setText("Scheduled: "
-                + RecurrenceEngine.formatTrigger(trigger, System.currentTimeMillis(), ZoneId.systemDefault()));
+        schedulePreviewTv.setText(getString(R.string.quick_add_scheduled_prefix,
+                LocalizedFormat.formatTrigger(this, trigger, System.currentTimeMillis(), ZoneId.systemDefault())));
     }
 
     private void save() {
         String title = titleEt.getText().toString().trim();
         if (title.isEmpty()) {
-            Toast.makeText(this, "Enter something to save", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_enter_title), Toast.LENGTH_SHORT).show();
             return;
         }
         long now = System.currentTimeMillis();
@@ -274,7 +282,9 @@ public class QuickAddActivity extends Activity {
         uiRefresh.setPackage(getPackageName());
         sendBroadcast(uiRefresh);
 
-        Toast.makeText(this, saved.isInbox ? "Saved to Inbox" : "Reminder scheduled", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,
+                getString(saved.isInbox ? R.string.toast_saved_inbox : R.string.toast_sched_ok),
+                Toast.LENGTH_SHORT).show();
         finish();
     }
 }

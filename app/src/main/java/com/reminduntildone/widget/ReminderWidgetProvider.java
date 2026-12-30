@@ -16,6 +16,8 @@ import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.logic.RecurrenceEngine;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.ui.ItemEditorActivity;
+import com.reminduntildone.ui.LocaleHelper;
+import com.reminduntildone.ui.LocalizedFormat;
 import com.reminduntildone.ui.MainActivity;
 import com.reminduntildone.ui.QuickAddActivity;
 
@@ -59,6 +61,7 @@ public class ReminderWidgetProvider extends AppWidgetProvider {
     }
 
     private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
+        Context loc = LocaleHelper.wrap(context);
         ReminderRepository repo = ReminderRepository.getInstance(context);
         List<ReminderItem> active = repo.getActiveReminders(null, 0L);
         int inboxCount = repo.getInboxItems(null, 0L).size();
@@ -66,8 +69,11 @@ public class ReminderWidgetProvider extends AppWidgetProvider {
         ZoneId zone = ZoneId.systemDefault();
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_reminders);
+        views.setTextViewText(R.id.widget_title, loc.getString(R.string.launcher_label));
+        views.setTextViewText(R.id.widget_add_btn, loc.getString(R.string.btn_quick_add));
+        views.setTextViewText(R.id.widget_empty, loc.getString(R.string.widget_empty));
         views.setTextViewText(R.id.widget_subtitle,
-                active.size() + " active · " + inboxCount + " inbox");
+                loc.getString(R.string.widget_sub, active.size(), inboxCount));
 
         Intent openApp = new Intent(context, MainActivity.class);
         openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -89,15 +95,20 @@ public class ReminderWidgetProvider extends AppWidgetProvider {
 
                 String meta;
                 if (item.isActiveNotification) {
-                    meta = item.retryCount > 0 ? "NAGGING · #" + item.retryCount : "DUE NOW";
+                    meta = item.retryCount > 0
+                            ? loc.getString(R.string.status_nagging, item.retryCount)
+                            : loc.getString(R.string.status_due_now);
                 } else if (item.snoozedUntil > now) {
-                    meta = "Snoozed " + RecurrenceEngine.formatTrigger(item.snoozedUntil, now, zone);
+                    meta = loc.getString(R.string.status_snoozed,
+                            LocalizedFormat.formatTrigger(loc, item.snoozedUntil, now, zone));
                 } else {
-                    meta = RecurrenceEngine.formatTrigger(item.nextTriggerAt, now, zone);
+                    meta = LocalizedFormat.formatTrigger(loc, item.nextTriggerAt, now, zone);
                 }
                 views.setTextViewText(META_IDS[i], meta);
                 views.setTextViewText(DONE_IDS[i],
-                        RecurrenceEngine.isEarlyCompletion(item, now) ? "Early" : "Done");
+                        RecurrenceEngine.isEarlyCompletion(item, now)
+                                ? loc.getString(R.string.action_early)
+                                : loc.getString(R.string.action_done));
 
                 Intent editIntent = new Intent(context, ItemEditorActivity.class);
                 editIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

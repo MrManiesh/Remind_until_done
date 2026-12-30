@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -19,26 +20,25 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.alarm.NotificationHelper;
 import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.logic.RecurrenceEngine;
-import com.reminduntildone.logic.RetryPolicy;
 import com.reminduntildone.model.Attachment;
 import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.ReminderItem.RepeatType;
 import com.reminduntildone.model.Tag;
+import com.reminduntildone.service.KeepAliveService;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class ItemEditorActivity extends Activity {
     public static final String EXTRA_ITEM_ID = "item_id";
@@ -50,6 +50,10 @@ public class ItemEditorActivity extends Activity {
     private static final int REQ_PICK_FILE = 2001;
     private static final int[] RETRY_VALUES = {
             ReminderItem.RETRY_USE_DEFAULT, ReminderItem.RETRY_OFF, 15, 30, 60, 120
+    };
+    private static final int[] DAY_PILL_RES = {
+            R.string.day_pill_0, R.string.day_pill_1, R.string.day_pill_2,
+            R.string.day_pill_3, R.string.day_pill_4, R.string.day_pill_5, R.string.day_pill_6
     };
 
     private ReminderRepository repo;
@@ -85,6 +89,11 @@ public class ItemEditorActivity extends Activity {
     private LinearLayout checklistContainer;
     private EditText newStepEt;
     private LinearLayout attachmentsList;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -143,7 +152,7 @@ public class ItemEditorActivity extends Activity {
         topBar.setPadding(hPad, UiTheme.dp(this, 12), hPad, UiTheme.dp(this, 12));
 
         TextView cancelBtn = new TextView(this);
-        cancelBtn.setText("Cancel");
+        cancelBtn.setText(R.string.btn_cancel);
         cancelBtn.setTextSize(15f);
         cancelBtn.setTextColor(UiTheme.textSecondary(this));
         cancelBtn.setPadding(0, UiTheme.dp(this, 4), UiTheme.dp(this, 12), UiTheme.dp(this, 4));
@@ -151,7 +160,7 @@ public class ItemEditorActivity extends Activity {
         topBar.addView(cancelBtn);
 
         TextView headerTv = new TextView(this);
-        headerTv.setText(item.id > 0 ? "Edit Item" : "New Item");
+        headerTv.setText(item.id > 0 ? R.string.title_edit_item : R.string.title_new_item);
         headerTv.setTextSize(18f);
         headerTv.setTypeface(Typeface.DEFAULT_BOLD);
         headerTv.setTextColor(UiTheme.textPrimary(this));
@@ -160,7 +169,7 @@ public class ItemEditorActivity extends Activity {
 
         if (item.id > 0) {
             TextView delBtn = new TextView(this);
-            delBtn.setText("Delete");
+            delBtn.setText(R.string.btn_delete);
             delBtn.setTextSize(14f);
             delBtn.setTextColor(UiTheme.urgent(this));
             delBtn.setPadding(UiTheme.dp(this, 8), UiTheme.dp(this, 4), UiTheme.dp(this, 12), UiTheme.dp(this, 4));
@@ -169,7 +178,7 @@ public class ItemEditorActivity extends Activity {
         }
 
         TextView saveBtn = new TextView(this);
-        saveBtn.setText("Save");
+        saveBtn.setText(R.string.btn_save);
         saveBtn.setTextSize(14.5f);
         saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
         saveBtn.setTextColor(0xFFFFFFFF);
@@ -185,17 +194,17 @@ public class ItemEditorActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(hPad, UiTheme.dp(this, 14), hPad, UiTheme.dp(this, 36));
 
-        // Mode toggle: Inbox vs Scheduled Reminder
+        // Mode toggle
         LinearLayout modeRow = new LinearLayout(this);
         modeRow.setOrientation(LinearLayout.HORIZONTAL);
         modeRow.setBackground(UiTheme.cardDrawable(this, UiTheme.bgCardAlt(this), UiTheme.borderSubtle(this), 14));
         modeRow.setPadding(UiTheme.dp(this, 4), UiTheme.dp(this, 4), UiTheme.dp(this, 4), UiTheme.dp(this, 4));
 
-        modeInboxBtn = makeSegmentButton("Inbox Note", v -> {
+        modeInboxBtn = makeSegmentButton(getString(R.string.mode_inbox), v -> {
             item.isInbox = true;
             refreshModeUi();
         });
-        modeReminderBtn = makeSegmentButton("Scheduled Reminder", v -> {
+        modeReminderBtn = makeSegmentButton(getString(R.string.mode_reminder), v -> {
             item.isInbox = false;
             refreshModeUi();
         });
@@ -206,7 +215,7 @@ public class ItemEditorActivity extends Activity {
         // Title & Notes Card
         LinearLayout textCard = makeCard();
         titleEt = new EditText(this);
-        titleEt.setHint("Title (what to remember or read later)");
+        titleEt.setHint(R.string.editor_hint_title);
         titleEt.setText(item.title);
         titleEt.setTextSize(17f);
         titleEt.setTypeface(Typeface.DEFAULT_BOLD);
@@ -216,7 +225,7 @@ public class ItemEditorActivity extends Activity {
         textCard.addView(titleEt);
 
         notesEt = new EditText(this);
-        notesEt.setHint("Notes, details, or thoughts...");
+        notesEt.setHint(R.string.editor_hint_notes);
         notesEt.setText(item.notes);
         notesEt.setTextSize(14.5f);
         notesEt.setTextColor(UiTheme.textPrimary(this));
@@ -232,7 +241,7 @@ public class ItemEditorActivity extends Activity {
 
         // Tags Card
         LinearLayout tagCard = makeCard();
-        tagCard.addView(makeSectionLabel("Tag"));
+        tagCard.addView(makeSectionLabel(getString(R.string.editor_label_tag)));
         HorizontalScrollView tagScroll = new HorizontalScrollView(this);
         tagScroll.setHorizontalScrollBarEnabled(false);
         tagChipsRow = new LinearLayout(this);
@@ -241,9 +250,9 @@ public class ItemEditorActivity extends Activity {
         tagCard.addView(tagScroll);
         body.addView(tagCard);
 
-        // Checklist / Subtasks Card
+        // Checklist Card
         LinearLayout checkCard = makeCard();
-        checkCard.addView(makeSectionLabel("Checklist / Subtasks"));
+        checkCard.addView(makeSectionLabel(getString(R.string.checklist_label)));
         checklistContainer = new LinearLayout(this);
         checklistContainer.setOrientation(LinearLayout.VERTICAL);
         checkCard.addView(checklistContainer);
@@ -256,13 +265,13 @@ public class ItemEditorActivity extends Activity {
         asLp.topMargin = UiTheme.dp(this, 6);
 
         newStepEt = new EditText(this);
-        newStepEt.setHint("Add a step or checklist item...");
+        newStepEt.setHint(R.string.checklist_hint_step);
         newStepEt.setTextSize(13.5f);
         newStepEt.setTextColor(UiTheme.textPrimary(this));
         newStepEt.setHintTextColor(UiTheme.textMuted(this));
         addStepRow.addView(newStepEt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView addStepBtn = makeActionChip("+ Add", v -> {
+        TextView addStepBtn = makeActionChip(getString(R.string.checklist_btn_add), v -> {
             String txt = newStepEt.getText().toString().trim();
             if (!txt.isEmpty()) {
                 checklist.add(new ChecklistItem(txt, false));
@@ -279,7 +288,7 @@ public class ItemEditorActivity extends Activity {
         scheduleSection.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout whenCard = makeCard();
-        whenCard.addView(makeSectionLabel("Date & Time"));
+        whenCard.addView(makeSectionLabel(getString(R.string.editor_label_datetime)));
 
         LinearLayout dtRow = new LinearLayout(this);
         dtRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -291,19 +300,17 @@ public class ItemEditorActivity extends Activity {
         dtRow.addView(timeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         whenCard.addView(dtRow);
 
-        // Quick time presets
         LinearLayout presetsRow = new LinearLayout(this);
         presetsRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         prLp.topMargin = UiTheme.dp(this, 10);
-        presetsRow.addView(makePresetChip("+1 hr", v -> applyPresetHours(1)));
-        presetsRow.addView(makePresetChip("7:00 PM", v -> applyPresetTime(LocalDate.now(), 19, 0)));
-        presetsRow.addView(makePresetChip("Tom. 9 AM", v -> applyPresetTime(LocalDate.now().plusDays(1), 9, 0)));
+        presetsRow.addView(makePresetChip(getString(R.string.preset_1hr), v -> applyPresetHours(1)));
+        presetsRow.addView(makePresetChip(getString(R.string.preset_7pm), v -> applyPresetTime(LocalDate.now(), 19, 0)));
+        presetsRow.addView(makePresetChip(getString(R.string.preset_tom_9am), v -> applyPresetTime(LocalDate.now().plusDays(1), 9, 0)));
         whenCard.addView(presetsRow, prLp);
 
-        // Repeat selector
-        TextView repLabel = makeSectionLabel("Repeat");
+        TextView repLabel = makeSectionLabel(getString(R.string.editor_label_repeat));
         LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlLp.topMargin = UiTheme.dp(this, 14);
@@ -313,11 +320,11 @@ public class ItemEditorActivity extends Activity {
         repeatScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout repeatRow = new LinearLayout(this);
         repeatRow.setOrientation(LinearLayout.HORIZONTAL);
-        repeatOnceBtn = makeChoiceChip("One-time", v -> setRepeatType(RepeatType.NONE));
-        repeatDailyBtn = makeChoiceChip("Daily", v -> setRepeatType(RepeatType.DAILY));
-        repeatCustomBtn = makeChoiceChip("Custom days", v -> setRepeatType(RepeatType.CUSTOM_DAYS));
-        repeatMonthlyBtn = makeChoiceChip("Monthly", v -> setRepeatType(RepeatType.MONTHLY));
-        repeatAfterBtn = makeChoiceChip("After Done", v -> setRepeatType(RepeatType.INTERVAL_AFTER_COMPLETION));
+        repeatOnceBtn = makeChoiceChip(getString(R.string.repeat_once), v -> setRepeatType(RepeatType.NONE));
+        repeatDailyBtn = makeChoiceChip(getString(R.string.repeat_daily), v -> setRepeatType(RepeatType.DAILY));
+        repeatCustomBtn = makeChoiceChip(getString(R.string.repeat_custom), v -> setRepeatType(RepeatType.CUSTOM_DAYS));
+        repeatMonthlyBtn = makeChoiceChip(getString(R.string.repeat_monthly), v -> setRepeatType(RepeatType.MONTHLY));
+        repeatAfterBtn = makeChoiceChip(getString(R.string.repeat_after_done), v -> setRepeatType(RepeatType.INTERVAL_AFTER_COMPLETION));
         repeatRow.addView(repeatOnceBtn);
         repeatRow.addView(repeatDailyBtn);
         repeatRow.addView(repeatCustomBtn);
@@ -332,7 +339,7 @@ public class ItemEditorActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         iaLp.topMargin = UiTheme.dp(this, 10);
         TextView iaLbl = new TextView(this);
-        iaLbl.setText("Repeat N days after completion:");
+        iaLbl.setText(R.string.repeat_after_label);
         iaLbl.setTextSize(12.5f);
         iaLbl.setTextColor(UiTheme.textSecondary(this));
         intervalAfterRow.addView(iaLbl);
@@ -348,13 +355,12 @@ public class ItemEditorActivity extends Activity {
         LinearLayout.LayoutParams cdLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cdLp.topMargin = UiTheme.dp(this, 10);
-        String[] dayLabels = {"M", "T", "W", "T", "F", "S", "S"};
         for (int i = 0; i < 7; i++) {
             final int bit = 1 << i;
             TextView db = new TextView(this);
-            db.setText(dayLabels[i]);
+            db.setText(DAY_PILL_RES[i]);
             db.setGravity(Gravity.CENTER);
-            db.setTextSize(13f);
+            db.setTextSize(12.5f);
             db.setTypeface(Typeface.DEFAULT_BOLD);
             int size = UiTheme.dp(this, 36);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(size, size);
@@ -371,7 +377,7 @@ public class ItemEditorActivity extends Activity {
 
         // Smart Retry Card
         LinearLayout retryCard = makeCard();
-        retryCard.addView(makeSectionLabel("Persistent Retry / Nagging Interval"));
+        retryCard.addView(makeSectionLabel(getString(R.string.editor_label_retry)));
         HorizontalScrollView retryScroll = new HorizontalScrollView(this);
         retryScroll.setHorizontalScrollBarEnabled(false);
         retryChipsRow = new LinearLayout(this);
@@ -379,59 +385,35 @@ public class ItemEditorActivity extends Activity {
         retryScroll.addView(retryChipsRow);
         retryCard.addView(retryScroll);
 
-        LinearLayout stickyRow = new LinearLayout(this);
-        stickyRow.setOrientation(LinearLayout.HORIZONTAL);
-        stickyRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        srLp.topMargin = UiTheme.dp(this, 14);
-
-        LinearLayout stickyTextCol = new LinearLayout(this);
-        stickyTextCol.setOrientation(LinearLayout.VERTICAL);
-        TextView stTitle = new TextView(this);
-        stTitle.setText("Ongoing / Sticky Notification");
-        stTitle.setTextSize(14.5f);
-        stTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        stTitle.setTextColor(UiTheme.textPrimary(this));
-        stickyTextCol.addView(stTitle);
-
-        TextView stSub = new TextView(this);
-        stSub.setText("Non-dismissible until you tap Mark Done");
-        stSub.setTextSize(12f);
-        stSub.setTextColor(UiTheme.textSecondary(this));
-        stickyTextCol.addView(stSub);
-        stickyRow.addView(stickyTextCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        stickySwitch = new Switch(this);
-        stickySwitch.setChecked(item.isSticky);
-        stickySwitch.setOnCheckedChangeListener((buttonView, isChecked) -> item.isSticky = isChecked);
-        stickyRow.addView(stickySwitch);
-        retryCard.addView(stickyRow, srLp);
+        stickySwitch = addToggleRow(retryCard,
+                getString(R.string.editor_sticky_title),
+                getString(R.string.editor_sticky_sub),
+                item.isSticky,
+                (b, isChecked) -> item.isSticky = isChecked);
 
         escalateSwitch = addToggleRow(retryCard,
-                "Urgent Alarm Escalation",
-                "Play louder alarm alert & wake screen after 2 missed retries",
+                getString(R.string.editor_escalate_title),
+                getString(R.string.editor_escalate_sub),
                 item.escalateToAlarm,
                 (b, checked) -> item.escalateToAlarm = checked);
 
         unlockSwitch = addToggleRow(retryCard,
-                "Re-alert on Phone Unlock",
-                "Surface missed active alert the moment you unlock your phone",
+                getString(R.string.editor_unlock_title),
+                getString(R.string.editor_unlock_sub),
                 item.remindOnUnlock,
                 (b, checked) -> item.remindOnUnlock = checked);
 
         scheduleSection.addView(retryCard);
-
         body.addView(scheduleSection);
 
         // Attachments Card
         LinearLayout attCard = makeCard();
-        attCard.addView(makeSectionLabel("Documents & Read Later Attachments"));
+        attCard.addView(makeSectionLabel(getString(R.string.att_section)));
 
         LinearLayout attBtnsRow = new LinearLayout(this);
         attBtnsRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView addFileBtn = makeActionChip("+ Attach File", v -> openFilePicker());
-        TextView addLinkBtn = makeActionChip("+ Add Web Link", v ->
+        TextView addFileBtn = makeActionChip(getString(R.string.att_btn_file), v -> openFilePicker());
+        TextView addLinkBtn = makeActionChip(getString(R.string.att_btn_link), v ->
                 AttachmentEditorHelper.promptAddWebLink(this, att -> {
                     attachments.add(att);
                     refreshAttachmentsList();
@@ -546,16 +528,6 @@ public class ItemEditorActivity extends Activity {
         return tv;
     }
 
-    private void refreshAllDynamicSections() {
-        refreshModeUi();
-        refreshTagsRow();
-        refreshChecklistUi();
-        refreshDateTimeButtons();
-        refreshRepeatUi();
-        refreshRetryRow();
-        refreshAttachmentsList();
-    }
-
     private Switch addToggleRow(LinearLayout parent, String title, String subtitle, boolean checked,
                                 android.widget.CompoundButton.OnCheckedChangeListener listener) {
         LinearLayout row = new LinearLayout(this);
@@ -588,6 +560,16 @@ public class ItemEditorActivity extends Activity {
         return sw;
     }
 
+    private void refreshAllDynamicSections() {
+        refreshModeUi();
+        refreshTagsRow();
+        refreshChecklistUi();
+        refreshDateTimeButtons();
+        refreshRepeatUi();
+        refreshRetryRow();
+        refreshAttachmentsList();
+    }
+
     private void refreshChecklistUi() {
         checklistContainer.removeAllViews();
         for (int i = 0; i < checklist.size(); i++) {
@@ -610,7 +592,7 @@ public class ItemEditorActivity extends Activity {
             row.addView(cb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView rm = new TextView(this);
-            rm.setText("Remove");
+            rm.setText(R.string.action_remove);
             rm.setTextSize(12f);
             rm.setTextColor(UiTheme.urgent(this));
             rm.setPadding(UiTheme.dp(this, 8), UiTheme.dp(this, 4), UiTheme.dp(this, 4), UiTheme.dp(this, 4));
@@ -666,7 +648,7 @@ public class ItemEditorActivity extends Activity {
             tagChipsRow.addView(chip, lp);
         }
         TextView newTag = new TextView(this);
-        newTag.setText("+ New Tag");
+        newTag.setText(R.string.tag_add_new);
         newTag.setTextSize(12.5f);
         newTag.setTextColor(UiTheme.textSecondary(this));
         newTag.setBackground(UiTheme.cardDrawable(this, UiTheme.bgCard(this), UiTheme.borderSubtle(this), 14));
@@ -679,8 +661,8 @@ public class ItemEditorActivity extends Activity {
     }
 
     private void refreshDateTimeButtons() {
-        dateBtn.setText(selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.getDefault())));
-        timeBtn.setText(RecurrenceEngine.formatTime(selectedHour, selectedMinute));
+        dateBtn.setText(LocalizedFormat.formatDate(this, selectedDate));
+        timeBtn.setText(LocalizedFormat.formatTime(this, selectedHour, selectedMinute));
     }
 
     private void setRepeatType(RepeatType type) {
@@ -720,21 +702,21 @@ public class ItemEditorActivity extends Activity {
                 styleChoice(ch, item.repeatIntervalDays == d);
                 intervalChipsRow.addView(ch);
             }
-            TextView customCh = makeChoiceChip("Custom", v -> {
+            TextView customCh = makeChoiceChip("…", v -> {
                 EditText et = new EditText(this);
                 et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
                 et.setText(String.valueOf(Math.max(1, item.repeatIntervalDays)));
                 new AlertDialog.Builder(this)
-                        .setTitle("Repeat Every N Days After Done")
+                        .setTitle(R.string.repeat_custom_dialog)
                         .setView(et)
-                        .setPositiveButton("OK", (dlg, w) -> {
+                        .setPositiveButton(R.string.btn_ok, (dlg, w) -> {
                             try {
                                 int n = Integer.parseInt(et.getText().toString().trim());
                                 item.repeatIntervalDays = Math.max(1, n);
                                 refreshRepeatUi();
                             } catch (NumberFormatException ignored) {}
                         })
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(R.string.btn_cancel, null)
                         .show();
             });
             boolean isCustom = item.repeatIntervalDays != 3 && item.repeatIntervalDays != 7
@@ -760,7 +742,7 @@ public class ItemEditorActivity extends Activity {
         for (int val : RETRY_VALUES) {
             boolean selected = item.retryIntervalMinutes == val;
             TextView chip = new TextView(this);
-            chip.setText(RetryPolicy.formatIntervalLabel(val));
+            chip.setText(LocalizedFormat.formatIntervalLabel(this, val));
             chip.setTextSize(12.5f);
             styleChoice(chip, selected);
             chip.setPadding(UiTheme.dp(this, 12), UiTheme.dp(this, 7), UiTheme.dp(this, 12), UiTheme.dp(this, 7));
@@ -779,7 +761,7 @@ public class ItemEditorActivity extends Activity {
         attachmentsList.removeAllViews();
         if (attachments.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("No attachments yet. Add PDFs, images, documents, or web links.");
+            empty.setText(R.string.att_empty);
             empty.setTextSize(12.5f);
             empty.setTextColor(UiTheme.textMuted(this));
             attachmentsList.addView(empty);
@@ -799,8 +781,10 @@ public class ItemEditorActivity extends Activity {
             rlp.bottomMargin = UiTheme.dp(this, 8);
             row.setLayoutParams(rlp);
 
-            String kind = att.type == Attachment.Type.WEB_LINK ? "Web Link"
-                    : (att.type == Attachment.Type.INTERNAL_COPY ? "Saved Copy" : "Local Reference");
+            String kind = att.type == Attachment.Type.WEB_LINK ? getString(R.string.att_kind_web_link)
+                    : (att.type == Attachment.Type.INTERNAL_COPY
+                    ? getString(R.string.att_kind_saved_copy)
+                    : getString(R.string.att_kind_local_ref));
             TextView nameTv = new TextView(this);
             nameTv.setText(kind + " · " + att.displayName);
             nameTv.setTextSize(13.5f);
@@ -810,8 +794,8 @@ public class ItemEditorActivity extends Activity {
 
             TextView ctxTv = new TextView(this);
             String noteText = (att.contextNote != null && !att.contextNote.trim().isEmpty())
-                    ? "Where I left off: " + att.contextNote.trim()
-                    : "Tap 'Context Note' to save page number or where you left off";
+                    ? getString(R.string.att_where_left_off, att.contextNote.trim())
+                    : getString(R.string.att_ctx_empty_hint);
             ctxTv.setText(noteText);
             ctxTv.setTextSize(12f);
             ctxTv.setTextColor(UiTheme.textSecondary(this));
@@ -827,13 +811,13 @@ public class ItemEditorActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             blp.topMargin = UiTheme.dp(this, 8);
 
-            btns.addView(makeSmallBtn("Open", UiTheme.primary(this), v -> AttachmentOpener.open(this, att)));
-            btns.addView(makeSmallBtn("Context Note", UiTheme.textPrimary(this), v ->
+            btns.addView(makeSmallBtn(getString(R.string.action_open), UiTheme.primary(this), v -> AttachmentOpener.open(this, att)));
+            btns.addView(makeSmallBtn(getString(R.string.action_context_note), UiTheme.textPrimary(this), v ->
                     AttachmentEditorHelper.promptEditContext(this, att, newCtx -> {
                         att.contextNote = newCtx;
                         refreshAttachmentsList();
                     })));
-            btns.addView(makeSmallBtn("Remove", UiTheme.urgent(this), v -> {
+            btns.addView(makeSmallBtn(getString(R.string.action_remove), UiTheme.urgent(this), v -> {
                 attachments.remove(idx);
                 refreshAttachmentsList();
             }));
@@ -906,23 +890,24 @@ public class ItemEditorActivity extends Activity {
 
     private void confirmDelete() {
         new AlertDialog.Builder(this)
-                .setTitle("Delete Item?")
-                .setMessage("This will cancel its alarms and remove saved copies of attachments.")
-                .setPositiveButton("Delete", (d, w) -> {
+                .setTitle(R.string.confirm_delete_title)
+                .setMessage(R.string.confirm_delete_msg)
+                .setPositiveButton(R.string.btn_delete, (d, w) -> {
                     AlarmScheduler.cancelAllAlarmsForItem(this, item.id);
                     NotificationHelper.cancelNotification(this, item.id);
                     repo.deleteItem(item.id);
+                    KeepAliveService.sync(this);
                     sendRefreshBroadcast();
                     finish();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
     private void saveAndExit() {
         String title = titleEt.getText().toString().trim();
         if (title.isEmpty()) {
-            Toast.makeText(this, "Please enter a title", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_enter_title), Toast.LENGTH_SHORT).show();
             return;
         }
         long now = System.currentTimeMillis();
@@ -967,7 +952,7 @@ public class ItemEditorActivity extends Activity {
         } else {
             AlarmScheduler.scheduleItemAlarms(this, saved);
         }
-        com.reminduntildone.service.KeepAliveService.sync(this);
+        KeepAliveService.sync(this);
         sendRefreshBroadcast();
         finish();
     }

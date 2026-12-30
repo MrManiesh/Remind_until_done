@@ -3,12 +3,12 @@ package com.reminduntildone.ui;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -18,6 +18,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.data.AttachmentStorage;
@@ -45,6 +46,11 @@ public class ShareCaptureActivity extends Activity {
     private LinearLayout tagsRow;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         UiTheme.applyActivityTheme(this, true);
         super.onCreate(savedInstanceState);
@@ -57,7 +63,6 @@ public class ShareCaptureActivity extends Activity {
     private void parseIncomingIntent(Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();
-        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
 
         if (Intent.ACTION_SEND.equals(action)) {
@@ -80,7 +85,6 @@ public class ShareCaptureActivity extends Activity {
             extractedUrl = AttachmentStorage.extractFirstUrl(text);
         }
 
-        // Preselect "Read" tag if sharing a link or PDF
         boolean looksLikeRead = extractedUrl != null || !sharedUris.isEmpty();
         if (looksLikeRead) {
             for (Tag t : repo.getAllTags()) {
@@ -111,7 +115,7 @@ public class ShareCaptureActivity extends Activity {
         card.setPadding(p, p, p, p);
 
         TextView header = new TextView(this);
-        header.setText("Save to Until Done");
+        header.setText(R.string.title_share_capture);
         header.setTextSize(18f);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setTextColor(UiTheme.textPrimary(this));
@@ -130,7 +134,7 @@ public class ShareCaptureActivity extends Activity {
         }
 
         titleEt = new EditText(this);
-        titleEt.setHint("Title");
+        titleEt.setHint(R.string.share_hint_title);
         titleEt.setText(defaultTitle);
         titleEt.setTextSize(16f);
         titleEt.setTypeface(Typeface.DEFAULT_BOLD);
@@ -141,7 +145,7 @@ public class ShareCaptureActivity extends Activity {
         card.addView(titleEt, tlp);
 
         notesEt = new EditText(this);
-        notesEt.setHint("Notes");
+        notesEt.setHint(R.string.share_hint_notes);
         if (text != null && !text.trim().equals(defaultTitle)) {
             notesEt.setText(text.trim());
         }
@@ -151,7 +155,7 @@ public class ShareCaptureActivity extends Activity {
 
         if (extractedUrl != null) {
             TextView urlBadge = new TextView(this);
-            urlBadge.setText("Web link detected: " + extractedUrl);
+            urlBadge.setText(getString(R.string.share_url_detected, extractedUrl));
             urlBadge.setTextSize(12.5f);
             urlBadge.setTextColor(UiTheme.primary(this));
             urlBadge.setBackground(UiTheme.cardDrawable(this, UiTheme.primarySoft(this), 0, 10));
@@ -169,7 +173,7 @@ public class ShareCaptureActivity extends Activity {
                 filesSummary.append(AttachmentStorage.queryDisplayName(this, sharedUris.get(i)));
             }
             TextView filesTv = new TextView(this);
-            filesTv.setText("Files (" + sharedUris.size() + "): " + filesSummary);
+            filesTv.setText(getString(R.string.share_files_count, sharedUris.size(), filesSummary.toString()));
             filesTv.setTextSize(12.5f);
             filesTv.setTextColor(UiTheme.textPrimary(this));
             filesTv.setBackground(UiTheme.cardDrawable(this, UiTheme.bgCardAlt(this), UiTheme.borderSubtle(this), 10));
@@ -180,7 +184,7 @@ public class ShareCaptureActivity extends Activity {
             card.addView(filesTv, flp);
 
             copyFilesCb = new CheckBox(this);
-            copyFilesCb.setText("Save internal copy (recommended so file stays available offline)");
+            copyFilesCb.setText(R.string.share_copy_cb);
             copyFilesCb.setChecked(true);
             copyFilesCb.setTextColor(UiTheme.textPrimary(this));
             card.addView(copyFilesCb);
@@ -188,7 +192,7 @@ public class ShareCaptureActivity extends Activity {
 
         if (extractedUrl != null || !sharedUris.isEmpty()) {
             contextEt = new EditText(this);
-            contextEt.setHint("Context / Where I left off (e.g., Page 12 or why saved)");
+            contextEt.setHint(R.string.share_ctx_hint);
             contextEt.setTextSize(13.5f);
             contextEt.setTextColor(UiTheme.textPrimary(this));
             card.addView(contextEt);
@@ -211,7 +215,7 @@ public class ShareCaptureActivity extends Activity {
         alp.topMargin = UiTheme.dp(this, 14);
 
         TextView cancelBtn = new TextView(this);
-        cancelBtn.setText("Cancel");
+        cancelBtn.setText(R.string.btn_cancel);
         cancelBtn.setTextSize(14f);
         cancelBtn.setTextColor(UiTheme.textSecondary(this));
         cancelBtn.setPadding(UiTheme.dp(this, 10), UiTheme.dp(this, 10), UiTheme.dp(this, 10), UiTheme.dp(this, 10));
@@ -219,7 +223,7 @@ public class ShareCaptureActivity extends Activity {
         actions.addView(cancelBtn);
 
         TextView inboxBtn = new TextView(this);
-        inboxBtn.setText("Inbox");
+        inboxBtn.setText(R.string.share_btn_inbox);
         inboxBtn.setTextSize(14f);
         inboxBtn.setTypeface(Typeface.DEFAULT_BOLD);
         inboxBtn.setTextColor(UiTheme.primary(this));
@@ -232,7 +236,7 @@ public class ShareCaptureActivity extends Activity {
         actions.addView(inboxBtn, ibLp);
 
         TextView remBtn = new TextView(this);
-        remBtn.setText("Schedule");
+        remBtn.setText(R.string.share_btn_schedule);
         remBtn.setTextSize(14f);
         remBtn.setTypeface(Typeface.DEFAULT_BOLD);
         remBtn.setTextColor(0xFFFFFFFF);
@@ -291,7 +295,7 @@ public class ShareCaptureActivity extends Activity {
     private void persistCapturedItem(boolean isInbox, LocalDate date, int hour, int minute) {
         String title = titleEt.getText().toString().trim();
         if (title.isEmpty()) {
-            title = "Shared Item";
+            title = getString(R.string.title_share_capture);
         }
         long now = System.currentTimeMillis();
         ReminderItem item = new ReminderItem();
@@ -326,7 +330,7 @@ public class ShareCaptureActivity extends Activity {
                 att.itemId = saved.id;
                 repo.saveAttachment(att);
             } catch (Exception e) {
-                Toast.makeText(this, "Could not copy a shared file: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         }
 
@@ -338,7 +342,9 @@ public class ShareCaptureActivity extends Activity {
         uiRefresh.setPackage(getPackageName());
         sendBroadcast(uiRefresh);
 
-        Toast.makeText(this, isInbox ? "Saved to Inbox" : "Reminder scheduled", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,
+                getString(isInbox ? R.string.toast_saved_inbox : R.string.toast_sched_ok),
+                Toast.LENGTH_SHORT).show();
         finish();
     }
 }

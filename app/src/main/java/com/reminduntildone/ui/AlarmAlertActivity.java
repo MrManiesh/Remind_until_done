@@ -1,6 +1,7 @@
 package com.reminduntildone.ui;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.reminduntildone.R;
 import com.reminduntildone.alarm.AlarmScheduler;
 import com.reminduntildone.alarm.ReminderActionReceiver;
 import com.reminduntildone.data.ReminderRepository;
@@ -17,6 +19,11 @@ import com.reminduntildone.model.ReminderItem;
 
 public class AlarmAlertActivity extends Activity {
     private long itemId;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,7 +54,7 @@ public class AlarmAlertActivity extends Activity {
         card.setPadding(p, p, p, p);
 
         TextView badge = new TextView(this);
-        badge.setText("URGENT ESCALATED REMINDER · FOLLOW-UP #" + item.retryCount);
+        badge.setText(getString(R.string.urgent_badge, item.retryCount));
         badge.setTextSize(11.5f);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setTextColor(UiTheme.urgent(this));
@@ -83,11 +90,11 @@ public class AlarmAlertActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         brp.topMargin = UiTheme.dp(this, 20);
 
-        btnRow.addView(makeBigBtn("Mark Done", UiTheme.teal(this), 0xFFFFFFFF,
+        btnRow.addView(makeBigBtn(getString(R.string.action_mark_done), UiTheme.teal(this), 0xFFFFFFFF,
                 v -> dispatchAction(ReminderActionReceiver.ACTION_MARK_DONE)));
-        btnRow.addView(makeBigBtn("Snooze", UiTheme.primarySoft(this), UiTheme.primary(this),
+        btnRow.addView(makeBigBtn(getString(R.string.action_snooze), UiTheme.primarySoft(this), UiTheme.primary(this),
                 v -> dispatchAction(ReminderActionReceiver.ACTION_SNOOZE)));
-        btnRow.addView(makeBigBtn("Move to Tomorrow", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
+        btnRow.addView(makeBigBtn(getString(R.string.urgent_tomorrow), UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
                 v -> dispatchAction(ReminderActionReceiver.ACTION_TOMORROW)));
 
         card.addView(btnRow, brp);

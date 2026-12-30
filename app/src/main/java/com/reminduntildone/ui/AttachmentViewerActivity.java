@@ -1,6 +1,7 @@
 package com.reminduntildone.ui;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -19,6 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
 import com.reminduntildone.data.AttachmentStorage;
 import com.reminduntildone.data.ReminderRepository;
@@ -50,6 +52,11 @@ public class AttachmentViewerActivity extends Activity {
     private int currentPage = 0;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         UiTheme.applyActivityTheme(this, false);
         super.onCreate(savedInstanceState);
@@ -65,7 +72,6 @@ public class AttachmentViewerActivity extends Activity {
             }
         }
         if (attachment == null) {
-            Toast.makeText(this, "Attachment not found", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -90,7 +96,6 @@ public class AttachmentViewerActivity extends Activity {
         root.setBackgroundColor(UiTheme.bgScreen(this));
         root.setFitsSystemWindows(true);
 
-        // Top Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -99,7 +104,7 @@ public class AttachmentViewerActivity extends Activity {
         topBar.setPadding(hPad, UiTheme.dp(this, 12), hPad, UiTheme.dp(this, 12));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("Back");
+        backBtn.setText(R.string.btn_back);
         backBtn.setTextSize(15f);
         backBtn.setTypeface(Typeface.DEFAULT_BOLD);
         backBtn.setTextColor(UiTheme.primary(this));
@@ -116,7 +121,7 @@ public class AttachmentViewerActivity extends Activity {
         topBar.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView extBtn = new TextView(this);
-        extBtn.setText("External App");
+        extBtn.setText(R.string.viewer_external);
         extBtn.setTextSize(12.5f);
         extBtn.setTypeface(Typeface.DEFAULT_BOLD);
         extBtn.setTextColor(UiTheme.primary(this));
@@ -126,7 +131,6 @@ public class AttachmentViewerActivity extends Activity {
         topBar.addView(extBtn);
         root.addView(topBar);
 
-        // Viewer body
         android.widget.FrameLayout viewerFrame = new android.widget.FrameLayout(this);
         imageView = new ImageView(this);
         imageView.setAdjustViewBounds(true);
@@ -149,7 +153,6 @@ public class AttachmentViewerActivity extends Activity {
 
         root.addView(viewerFrame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // PDF page navigation bar
         pdfControls = new LinearLayout(this);
         pdfControls.setOrientation(LinearLayout.HORIZONTAL);
         pdfControls.setGravity(Gravity.CENTER);
@@ -157,16 +160,15 @@ public class AttachmentViewerActivity extends Activity {
         pdfControls.setPadding(hPad, UiTheme.dp(this, 8), hPad, UiTheme.dp(this, 8));
         pdfControls.setVisibility(View.GONE);
 
-        TextView prevBtn = makeNavChip("Prev", v -> showPdfPage(currentPage - 1));
+        TextView prevBtn = makeNavChip(getString(R.string.viewer_prev), v -> showPdfPage(currentPage - 1));
         pdfPageTv = new TextView(this);
         pdfPageTv.setTextSize(13f);
         pdfPageTv.setTypeface(Typeface.DEFAULT_BOLD);
         pdfPageTv.setTextColor(UiTheme.textPrimary(this));
         pdfPageTv.setPadding(UiTheme.dp(this, 16), 0, UiTheme.dp(this, 16), 0);
-        TextView nextBtn = makeNavChip("Next", v -> showPdfPage(currentPage + 1));
-        TextView markPageBtn = makeNavChip("Use Page #", v -> {
-            contextEt.setText("Page " + (currentPage + 1));
-        });
+        TextView nextBtn = makeNavChip(getString(R.string.viewer_next), v -> showPdfPage(currentPage + 1));
+        TextView markPageBtn = makeNavChip(getString(R.string.viewer_use_page), v ->
+                contextEt.setText("Page " + (currentPage + 1)));
 
         pdfControls.addView(prevBtn);
         pdfControls.addView(pdfPageTv);
@@ -174,7 +176,6 @@ public class AttachmentViewerActivity extends Activity {
         pdfControls.addView(markPageBtn);
         root.addView(pdfControls);
 
-        // Pinned "Where I left off" bar
         LinearLayout ctxBar = new LinearLayout(this);
         ctxBar.setOrientation(LinearLayout.HORIZONTAL);
         ctxBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -182,7 +183,7 @@ public class AttachmentViewerActivity extends Activity {
         ctxBar.setPadding(hPad, UiTheme.dp(this, 10), hPad, UiTheme.dp(this, 12));
 
         contextEt = new EditText(this);
-        contextEt.setHint("Where I left off (e.g., Page 4, section 2)...");
+        contextEt.setHint(R.string.viewer_ctx_hint);
         contextEt.setText(attachment.contextNote != null ? attachment.contextNote : "");
         contextEt.setTextSize(13.5f);
         contextEt.setTextColor(UiTheme.textPrimary(this));
@@ -190,7 +191,7 @@ public class AttachmentViewerActivity extends Activity {
         ctxBar.addView(contextEt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView saveCtxBtn = new TextView(this);
-        saveCtxBtn.setText("Save Note");
+        saveCtxBtn.setText(R.string.viewer_save_note);
         saveCtxBtn.setTextSize(13f);
         saveCtxBtn.setTypeface(Typeface.DEFAULT_BOLD);
         saveCtxBtn.setTextColor(0xFFFFFFFF);
@@ -202,7 +203,7 @@ public class AttachmentViewerActivity extends Activity {
             Intent i = new Intent(RemindApp.ACTION_DATA_CHANGED);
             i.setPackage(getPackageName());
             sendBroadcast(i);
-            Toast.makeText(this, "Context note saved", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.toast_ctx_saved), Toast.LENGTH_SHORT).show();
         });
         ctxBar.addView(saveCtxBtn);
         root.addView(ctxBar);
@@ -278,8 +279,7 @@ public class AttachmentViewerActivity extends Activity {
                 textScroll.setVisibility(View.VISIBLE);
                 return;
             }
-        } catch (Exception e) {
-            Toast.makeText(this, "Preview unavailable, opening externally...", Toast.LENGTH_SHORT).show();
+        } catch (Exception ignored) {
         }
         AttachmentOpener.openExternal(this, attachment);
         finish();
@@ -306,7 +306,7 @@ public class AttachmentViewerActivity extends Activity {
             bmp.eraseColor(0xFFFFFFFF);
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
             imageView.setImageBitmap(bmp);
-            pdfPageTv.setText("Page " + (currentPage + 1) + " / " + total);
+            pdfPageTv.setText((currentPage + 1) + " / " + total);
         }
     }
 }

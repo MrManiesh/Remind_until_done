@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.reminduntildone.R;
 import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.model.Tag;
 
@@ -27,14 +28,14 @@ public final class TagDialogHelper {
         root.setPadding(pad, UiTheme.dp(ctx, 12), pad, UiTheme.dp(ctx, 4));
 
         EditText nameEt = new EditText(ctx);
-        nameEt.setHint("Tag name (e.g., Work, Errands, Read)");
+        nameEt.setHint(ctx.getString(R.string.tag_hint_name));
         if (existing != null) {
             nameEt.setText(existing.name);
         }
         root.addView(nameEt);
 
         TextView colorLabel = new TextView(ctx);
-        colorLabel.setText("Color");
+        colorLabel.setText(ctx.getString(R.string.tag_label_color));
         colorLabel.setTextSize(13f);
         colorLabel.setTextColor(UiTheme.textSecondary(ctx));
         LinearLayout.LayoutParams lpLabel = new LinearLayout.LayoutParams(
@@ -70,12 +71,12 @@ public final class TagDialogHelper {
         root.addView(row);
 
         new AlertDialog.Builder(ctx)
-                .setTitle(existing == null ? "New Tag" : "Edit Tag")
+                .setTitle(ctx.getString(existing == null ? R.string.tag_dialog_new : R.string.tag_dialog_edit))
                 .setView(root)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     String name = nameEt.getText().toString().trim();
                     if (name.isEmpty()) {
-                        Toast.makeText(ctx, "Tag name cannot be empty", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, ctx.getString(R.string.tag_err_empty), Toast.LENGTH_SHORT).show();
                         return;
                     }
                     Tag tag = existing != null ? existing : new Tag();
@@ -84,7 +85,7 @@ public final class TagDialogHelper {
                     Tag saved = ReminderRepository.getInstance(ctx).saveTag(tag);
                     if (listener != null) listener.onTagSaved(saved);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
