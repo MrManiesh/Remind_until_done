@@ -74,6 +74,13 @@ A completely offline Android app for personal reminders, quick idea capture, and
       <sub>Switch between <em>System / Light / Dark</em> modes, set default retry &amp; snooze intervals, configure overnight Quiet Hours &amp; max retries, manage tags, and export/restore a single <code>.zip</code> backup.</sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="screenshots/09-home-screen-widget.jpg" alt="Home Screen Widget" width="250" /><br/><br/>
+      <strong>9. Home Screen Widget (New in v1.2)</strong><br/>
+      <sub>Live resizable home-screen widget displaying active reminder &amp; Inbox counts, a <strong>+ Quick Add</strong> button, and 1-tap <em>Done / Early</em> completion right from your launcher.</sub>
+    </td>
+  </tr>
 </table>
 
 ---
