@@ -16,6 +16,11 @@ public final class SettingsStore {
     private static final String KEY_MAX_RETRY = "max_retry_count";
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_KEEP_ALIVE = "keep_alive_notification";
+    private static final String KEY_DIGEST_ENABLED = "morning_digest_enabled";
+    private static final String KEY_DIGEST_MINUTES = "morning_digest_minutes";
+    private static final String KEY_AUTOBACKUP_ENABLED = "auto_backup_enabled";
+    private static final String KEY_AUTOBACKUP_URI = "auto_backup_tree_uri";
+    private static final String KEY_AUTOBACKUP_LAST = "auto_backup_last_at";
 
     private SettingsStore() {}
 
@@ -38,6 +43,11 @@ public final class SettingsStore {
         s.maxRetryCount = prefs.getInt(KEY_MAX_RETRY, 6);
         s.themeMode = prefs.getInt(KEY_THEME_MODE, AppSettings.THEME_SYSTEM);
         s.keepAliveNotificationEnabled = prefs.getBoolean(KEY_KEEP_ALIVE, true);
+        s.morningDigestEnabled = prefs.getBoolean(KEY_DIGEST_ENABLED, true);
+        s.morningDigestMinutes = prefs.getInt(KEY_DIGEST_MINUTES, 8 * 60);
+        s.autoBackupEnabled = prefs.getBoolean(KEY_AUTOBACKUP_ENABLED, false);
+        s.autoBackupTreeUri = prefs.getString(KEY_AUTOBACKUP_URI, "");
+        s.lastAutoBackupAt = prefs.getLong(KEY_AUTOBACKUP_LAST, 0L);
         return s;
     }
 
@@ -54,6 +64,11 @@ public final class SettingsStore {
                 .putInt(KEY_MAX_RETRY, s.maxRetryCount)
                 .putInt(KEY_THEME_MODE, s.themeMode)
                 .putBoolean(KEY_KEEP_ALIVE, s.keepAliveNotificationEnabled)
+                .putBoolean(KEY_DIGEST_ENABLED, s.morningDigestEnabled)
+                .putInt(KEY_DIGEST_MINUTES, s.morningDigestMinutes)
+                .putBoolean(KEY_AUTOBACKUP_ENABLED, s.autoBackupEnabled)
+                .putString(KEY_AUTOBACKUP_URI, s.autoBackupTreeUri != null ? s.autoBackupTreeUri : "")
+                .putLong(KEY_AUTOBACKUP_LAST, s.lastAutoBackupAt)
                 .apply();
     }
 }

@@ -14,4 +14,13 @@ public class AppSettings {
     public int maxRetryCount = 6; // 0 = unlimited
     public int themeMode = THEME_SYSTEM;
     public boolean keepAliveNotificationEnabled = true;
+
+    // Morning Digest
+    public boolean morningDigestEnabled = true;
+    public int morningDigestMinutes = 8 * 60; // 8:00 AM
+
+    // Automatic Local Folder Backup
+    public boolean autoBackupEnabled = false;
+    public String autoBackupTreeUri = "";
+    public long lastAutoBackupAt = 0L;
 }

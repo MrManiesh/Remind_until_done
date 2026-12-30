@@ -40,6 +40,7 @@ import com.reminduntildone.logic.ReminderStateMachine;
 import com.reminduntildone.logic.RetryPolicy;
 import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.Attachment;
+import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.CompletionRecord;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
@@ -84,6 +85,7 @@ public class MainActivity extends Activity {
     private final List<Object> displayedEntries = new ArrayList<>();
     private Map<Long, Tag> tagMap;
     private Map<Long, List<Attachment>> attachMap;
+    private Map<Long, List<ChecklistItem>> checklistMap;
     private ItemsAdapter adapter;
 
     private final BroadcastReceiver dataChangedReceiver = new BroadcastReceiver() {
@@ -485,6 +487,7 @@ public class MainActivity extends Activity {
     private void refreshData() {
         tagMap = repo.getTagMap();
         attachMap = repo.getAttachmentsGroupedByItem();
+        checklistMap = repo.getChecklistsGroupedByItem();
         rebuildTagChips();
         refreshListOnly();
         com.reminduntildone.service.KeepAliveService.sync(this);
@@ -534,6 +537,7 @@ public class MainActivity extends Activity {
     private void refreshListOnly() {
         tagMap = repo.getTagMap();
         attachMap = repo.getAttachmentsGroupedByItem();
+        checklistMap = repo.getChecklistsGroupedByItem();
         displayedEntries.clear();
 
         int inboxCount = repo.getInboxItems(null, 0L).size();
@@ -761,6 +765,67 @@ public class MainActivity extends Activity {
         refreshData();
     }
 
+    private void showDeferPicker(ReminderItem item) {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        java.time.ZonedDateTime nowZdt = java.time.Instant.ofEpochMilli(now).atZone(zone);
+
+        java.time.ZonedDateTime tonight = nowZdt.toLocalDate().atTime(20, 0).atZone(zone);
+        if (tonight.toInstant().toEpochMilli() <= now) {
+            tonight = tonight.plusDays(1);
+        }
+        java.time.ZonedDateTime tomorrow9 = nowZdt.toLocalDate().plusDays(1).atTime(9, 0).atZone(zone);
+
+        LocalDate sat = nowZdt.toLocalDate();
+        while (sat.getDayOfWeek() != java.time.DayOfWeek.SATURDAY || !sat.isAfter(nowZdt.toLocalDate())) {
+            sat = sat.plusDays(1);
+        }
+        java.time.ZonedDateTime weekend = sat.atTime(10, 0).atZone(zone);
+
+        String[] labels = {
+                "In 15 minutes",
+                "In 1 hour",
+                "Tonight · 8:00 PM",
+                "Tomorrow · 9:00 AM",
+                "This Weekend · Sat 10:00 AM",
+                "Pick Custom Date & Time..."
+        };
+        long[] targets = {
+                now + 15 * 60_000L,
+                now + 60 * 60_000L,
+                tonight.toInstant().toEpochMilli(),
+                tomorrow9.toInstant().toEpochMilli(),
+                weekend.toInstant().toEpochMilli(),
+                -1L
+        };
+
+        new AlertDialog.Builder(this)
+                .setTitle("Defer / Snooze Until")
+                .setItems(labels, (d, which) -> {
+                    if (targets[which] > 0) {
+                        applyDefer(item, targets[which]);
+                    } else {
+                        convertInboxToReminderOneTap(item);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void applyDefer(ReminderItem item, long targetMillis) {
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        ReminderStateMachine.TransitionResult res =
+                ReminderStateMachine.deferUntil(item, targetMillis, now, zone);
+        repo.saveItem(res.item);
+        NotificationHelper.cancelNotification(this, item.id);
+        AlarmScheduler.scheduleItemAlarms(this, res.item);
+        Toast.makeText(this,
+                "Deferred to " + RecurrenceEngine.formatTrigger(targetMillis, now, zone),
+                Toast.LENGTH_SHORT).show();
+        refreshData();
+    }
+
     private void handleTomorrow(ReminderItem item) {
         long now = System.currentTimeMillis();
         ReminderStateMachine.TransitionResult res =
@@ -917,6 +982,12 @@ public class MainActivity extends Activity {
             if (item.isSticky) {
                 badgesRow.addView(makeBadge("Sticky", UiTheme.warnSoft(this), UiTheme.warn(this)));
             }
+            if (item.escalateToAlarm) {
+                badgesRow.addView(makeBadge("Alarm", UiTheme.urgentSoft(this), UiTheme.urgent(this)));
+            }
+            if (item.remindOnUnlock) {
+                badgesRow.addView(makeBadge("Unlock", UiTheme.bgCardAlt(this), UiTheme.textSecondary(this)));
+            }
         } else if (item.isCompleted) {
             badgesRow.addView(makeBadge(
                     "Done " + RecurrenceEngine.formatTrigger(item.completedAt, now, zone),
@@ -970,6 +1041,49 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Checklist inline preview
+        List<ChecklistItem> steps = checklistMap != null ? checklistMap.get(item.id) : null;
+        if (steps != null && !steps.isEmpty()) {
+            int doneCount = 0;
+            for (ChecklistItem ci : steps) if (ci.isChecked) doneCount++;
+            LinearLayout checkBoxList = new LinearLayout(this);
+            checkBoxList.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.topMargin = UiTheme.dp(this, 6);
+
+            TextView sumTv = new TextView(this);
+            sumTv.setText("Checklist · " + doneCount + "/" + steps.size());
+            sumTv.setTextSize(12f);
+            sumTv.setTypeface(Typeface.DEFAULT_BOLD);
+            sumTv.setTextColor(UiTheme.teal(this));
+            checkBoxList.addView(sumTv);
+
+            int maxShown = Math.min(3, steps.size());
+            for (int i = 0; i < maxShown; i++) {
+                ChecklistItem ci = steps.get(i);
+                CheckBox stepCb = new CheckBox(this);
+                stepCb.setText(ci.text);
+                stepCb.setChecked(ci.isChecked);
+                stepCb.setTextSize(13f);
+                stepCb.setTextColor(ci.isChecked ? UiTheme.textMuted(this) : UiTheme.textPrimary(this));
+                stepCb.setOnCheckedChangeListener((b, isChecked) -> {
+                    ci.isChecked = isChecked;
+                    repo.toggleChecklistItem(ci.id, isChecked);
+                    refreshListOnly();
+                });
+                checkBoxList.addView(stepCb);
+            }
+            if (steps.size() > maxShown) {
+                TextView moreTv = new TextView(this);
+                moreTv.setText("+" + (steps.size() - maxShown) + " more steps (tap card)");
+                moreTv.setTextSize(11.5f);
+                moreTv.setTextColor(UiTheme.textMuted(this));
+                checkBoxList.addView(moreTv);
+            }
+            card.addView(checkBoxList, clp);
+        }
+
         // Attachments preview
         List<Attachment> attachments = attachMap.get(item.id);
         if (attachments != null && !attachments.isEmpty()) {
@@ -1007,10 +1121,13 @@ public class MainActivity extends Activity {
                     v -> convertInboxToReminderOneTap(item)));
         } else {
             if (item.isActiveNotification) {
-                actionsRow.addView(makeActionButton("Snooze", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
-                        v -> handleSnooze(item)));
+                actionsRow.addView(makeActionButton("Defer", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
+                        v -> showDeferPicker(item)));
                 actionsRow.addView(makeActionButton("Tomorrow", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
                         v -> handleTomorrow(item)));
+            } else {
+                actionsRow.addView(makeActionButton("Defer", UiTheme.bgCardAlt(this), UiTheme.textPrimary(this),
+                        v -> showDeferPicker(item)));
             }
             boolean isEarly = RecurrenceEngine.isEarlyCompletion(item, now);
             String doneLabel = isEarly ? "Done Early" : "Mark Done";

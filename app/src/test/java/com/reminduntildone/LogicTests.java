@@ -6,6 +6,7 @@ import com.reminduntildone.logic.ReminderStateMachine;
 import com.reminduntildone.logic.RetryPolicy;
 import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.Attachment;
+import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.CompletionRecord;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
@@ -26,6 +27,9 @@ public class LogicTests {
         testQuietHoursCutoffAndResume();
         testMaxRetryCount();
         testSnoozeAndTomorrow();
+        testMonthlyAndAfterCompletion();
+        testDeferUntil();
+        testMorningDigest();
         testBackupRoundTrip();
         System.out.println("ALL LOGIC TESTS PASSED!");
     }
@@ -180,6 +184,62 @@ public class LogicTests {
         assertEquals(millis(2026, 12, 31, 19, 0), tom.item.nextTriggerAt, "Tomorrow at 7 PM");
     }
 
+    private static void testMonthlyAndAfterCompletion() {
+        // Monthly on Jan 31 -> Feb 28 (clamped)
+        ReminderItem monthly = new ReminderItem();
+        monthly.isInbox = false;
+        monthly.hourOfDay = 9;
+        monthly.minute = 0;
+        monthly.repeatType = ReminderItem.RepeatType.MONTHLY;
+        monthly.nextTriggerAt = millis(2026, 1, 31, 9, 0);
+
+        long jan31Early = millis(2026, 1, 31, 8, 0);
+        ReminderStateMachine.TransitionResult mRes = ReminderStateMachine.markDone(monthly, jan31Early, ZONE);
+        assertEquals(millis(2026, 2, 28, 9, 0), mRes.nextPrimaryAlarmAt, "Monthly Jan 31 clamps to Feb 28");
+
+        // Interval after completion (14 days after done)
+        AppSettings settings = new AppSettings();
+        settings.quietHoursEnabled = false;
+        ReminderItem after = new ReminderItem();
+        after.isInbox = false;
+        after.hourOfDay = 10;
+        after.minute = 0;
+        after.repeatType = ReminderItem.RepeatType.INTERVAL_AFTER_COMPLETION;
+        after.repeatIntervalDays = 14;
+        after.nextTriggerAt = millis(2026, 12, 1, 10, 0);
+
+        long firedAt = millis(2026, 12, 1, 10, 0);
+        ReminderStateMachine.TransitionResult fired = ReminderStateMachine.onPrimaryAlarmFired(after, settings, firedAt, ZONE);
+        assertEquals(0L, fired.nextPrimaryAlarmAt, "After-completion should NOT advance before done");
+
+        long actuallyDoneAt = millis(2026, 12, 4, 15, 0);
+        ReminderStateMachine.TransitionResult done = ReminderStateMachine.markDone(fired.item, actuallyDoneAt, ZONE);
+        assertEquals(millis(2026, 12, 18, 10, 0), done.nextPrimaryAlarmAt, "14 days after Dec 4 = Dec 18");
+    }
+
+    private static void testDeferUntil() {
+        ReminderItem item = new ReminderItem();
+        item.isInbox = false;
+        item.isActiveNotification = true;
+        item.hourOfDay = 9;
+        item.minute = 0;
+        item.repeatType = ReminderItem.RepeatType.DAILY;
+        item.nextTriggerAt = millis(2026, 12, 31, 9, 0);
+
+        long now = millis(2026, 12, 30, 14, 0);
+        long tonight = millis(2026, 12, 30, 20, 0);
+        ReminderStateMachine.TransitionResult res = ReminderStateMachine.deferUntil(item, tonight, now, ZONE);
+        assertTrue(!res.item.isActiveNotification, "Defer clears active notification");
+        assertEquals(tonight, res.item.snoozedUntil, "Daily item deferred earlier than next occurrence uses snoozedUntil");
+    }
+
+    private static void testMorningDigest() {
+        long before = millis(2026, 12, 30, 7, 30);
+        assertEquals(millis(2026, 12, 30, 8, 0), RecurrenceEngine.computeMorningDigestNext(8 * 60, before, ZONE), "Same day 8 AM");
+        long after = millis(2026, 12, 30, 9, 0);
+        assertEquals(millis(2026, 12, 31, 8, 0), RecurrenceEngine.computeMorningDigestNext(8 * 60, after, ZONE), "Next day 8 AM");
+    }
+
     private static void testBackupRoundTrip() throws Exception {
         BackupJsonCodec.BackupBundle bundle = new BackupJsonCodec.BackupBundle();
         bundle.settings.defaultRetryMinutes = 60;
@@ -195,9 +255,18 @@ public class LogicTests {
         item.title = "Read paper";
         item.tagId = 1;
         item.isSticky = true;
+        item.escalateToAlarm = true;
+        item.remindOnUnlock = true;
         item.repeatType = ReminderItem.RepeatType.CUSTOM_DAYS;
         item.repeatDaysMask = ReminderItem.MON | ReminderItem.WED;
+        item.repeatIntervalDays = 21;
         bundle.items.add(item);
+
+        ChecklistItem ci = new ChecklistItem("Step 1: Read abstract", true);
+        ci.id = 1;
+        ci.itemId = 10;
+        ci.sortOrder = 0;
+        bundle.checklists.add(ci);
 
         Attachment att = new Attachment();
         att.id = 5;
@@ -224,6 +293,11 @@ public class LogicTests {
         assertEquals(1, decoded.tags.size(), "Tags count");
         assertEquals(1, decoded.items.size(), "Items count");
         assertTrue(decoded.items.get(0).isSticky, "Sticky preserved");
+        assertTrue(decoded.items.get(0).escalateToAlarm, "EscalateToAlarm preserved");
+        assertTrue(decoded.items.get(0).remindOnUnlock, "RemindOnUnlock preserved");
+        assertEquals(21, decoded.items.get(0).repeatIntervalDays, "RepeatIntervalDays preserved");
+        assertEquals(1, decoded.checklists.size(), "Checklists count");
+        assertTrue("Step 1: Read abstract".equals(decoded.checklists.get(0).text), "Checklist text preserved");
         assertEquals(1, decoded.attachments.size(), "Attachments count");
         assertTrue("Page 14 section 3".equals(decoded.attachments.get(0).contextNote), "Context note preserved");
         assertEquals(1, decoded.completions.size(), "Completions count");

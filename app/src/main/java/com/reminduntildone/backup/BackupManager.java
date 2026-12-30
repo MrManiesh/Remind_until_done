@@ -9,6 +9,7 @@ import com.reminduntildone.data.ReminderRepository;
 import com.reminduntildone.data.SettingsStore;
 import com.reminduntildone.logic.BackupJsonCodec;
 import com.reminduntildone.model.Attachment;
+import com.reminduntildone.model.ChecklistItem;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -47,6 +48,7 @@ public final class BackupManager {
         bundle.tags = repo.getAllTags();
         bundle.items = repo.getAllItems();
         bundle.attachments = repo.getAllAttachments();
+        bundle.checklists = repo.getAllChecklists();
         bundle.completions = repo.getCompletionRecords(null);
 
         String json = BackupJsonCodec.encode(bundle);
@@ -154,10 +156,10 @@ public final class BackupManager {
             for (com.reminduntildone.model.ReminderItem old : repo.getAllItems()) {
                 AlarmScheduler.cancelAllAlarmsForItem(context, old.id);
             }
-            repo.replaceAllFromBackup(bundle.tags, bundle.items, bundle.attachments, bundle.completions);
+            repo.replaceAllFromBackup(bundle.tags, bundle.items, bundle.attachments, bundle.checklists, bundle.completions);
             SettingsStore.save(context, bundle.settings);
         } else {
-            repo.mergeFromBackup(bundle.tags, bundle.items, bundle.attachments, bundle.completions);
+            repo.mergeFromBackup(bundle.tags, bundle.items, bundle.attachments, bundle.checklists, bundle.completions);
         }
         AlarmScheduler.rescheduleAll(context, false);
     }

@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.os.Build;
 
 import com.reminduntildone.R;
@@ -28,8 +30,11 @@ import java.util.List;
 public final class NotificationHelper {
     public static final String CHANNEL_PRIMARY = "reminders_primary";
     public static final String CHANNEL_RETRY = "reminders_retry";
+    public static final String CHANNEL_URGENT_ALARM = "reminders_urgent_alarm";
+    public static final String CHANNEL_DIGEST = "reminders_digest";
     public static final String CHANNEL_KEEP_ALIVE = "reminders_keep_alive";
     public static final int KEEP_ALIVE_NOTIF_ID = 1001;
+    public static final int DIGEST_NOTIF_ID = 1002;
 
     private NotificationHelper() {}
 
@@ -69,6 +74,85 @@ public final class NotificationHelper {
         keepAlive.setSound(null, null);
         keepAlive.setShowBadge(false);
         nm.createNotificationChannel(keepAlive);
+
+        NotificationChannel urgent = new NotificationChannel(
+                CHANNEL_URGENT_ALARM,
+                "Urgent Escalated Alarms",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        urgent.setDescription("Loud alarm-style alerts for critical missed reminders");
+        urgent.enableVibration(true);
+        urgent.setVibrationPattern(new long[]{0, 500, 250, 500, 250, 500});
+        urgent.setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+        );
+        nm.createNotificationChannel(urgent);
+
+        NotificationChannel digest = new NotificationChannel(
+                CHANNEL_DIGEST,
+                "Morning Digest",
+                NotificationManager.IMPORTANCE_DEFAULT
+        );
+        digest.setDescription("Daily summary of reminders due today and Inbox notes");
+        nm.createNotificationChannel(digest);
+    }
+
+    public static void showMorningDigestNotification(Context context) {
+        ensureChannels(context);
+        if (!hasNotificationPermission(context)) return;
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        ReminderRepository repo = ReminderRepository.getInstance(context);
+        List<ReminderItem> active = repo.getActiveReminders(null, 0L);
+        List<ReminderItem> inbox = repo.getInboxItems(null, 0L);
+
+        long now = System.currentTimeMillis();
+        ZoneId zone = ZoneId.systemDefault();
+        java.time.LocalDate today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        int dueToday = 0;
+        int nagging = 0;
+        StringBuilder preview = new StringBuilder();
+        for (ReminderItem item : active) {
+            if (item.isActiveNotification) nagging++;
+            if (item.nextTriggerAt > 0) {
+                java.time.LocalDate d = java.time.Instant.ofEpochMilli(item.nextTriggerAt).atZone(zone).toLocalDate();
+                if (!d.isAfter(today)) {
+                    dueToday++;
+                    if (preview.length() > 0) preview.append(", ");
+                    if (preview.length() < 90) preview.append(item.title);
+                }
+            }
+        }
+        if (dueToday == 0 && inbox.isEmpty()) return;
+
+        String title = "Morning Digest · " + dueToday + (dueToday == 1 ? " reminder due" : " reminders due");
+        StringBuilder body = new StringBuilder();
+        if (nagging > 0) body.append(nagging).append(" nagging now · ");
+        body.append(inbox.size()).append(" in Inbox");
+        if (preview.length() > 0) {
+            body.append("\nToday: ").append(preview);
+        }
+
+        Intent openMain = new Intent(context, MainActivity.class);
+        openMain.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(
+                context, 505, openMain, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Notification notif = new Notification.Builder(context, CHANNEL_DIGEST)
+                .setSmallIcon(R.drawable.ic_notif_bell)
+                .setColor(0xFFFF5A36)
+                .setContentTitle(title)
+                .setContentText(body.toString())
+                .setStyle(new Notification.BigTextStyle().bigText(body.toString()))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build();
+        nm.notify(DIGEST_NOTIF_ID, notif);
     }
 
     public static Notification buildKeepAliveNotification(Context context) {
@@ -164,7 +248,10 @@ public final class NotificationHelper {
         List<Attachment> attachments = repo.getAttachmentsForItem(item.id);
         Tag tag = item.tagId > 0 ? repo.getTagMap().get(item.tagId) : null;
 
-        String channelId = isRetry ? CHANNEL_RETRY : CHANNEL_PRIMARY;
+        boolean useAlarmEscalation = item.escalateToAlarm && isRetry && item.retryCount >= 2;
+        String channelId = useAlarmEscalation
+                ? CHANNEL_URGENT_ALARM
+                : (isRetry ? CHANNEL_RETRY : CHANNEL_PRIMARY);
 
         StringBuilder meta = new StringBuilder();
         if (isRetry && item.retryCount > 0) {
@@ -206,7 +293,7 @@ public final class NotificationHelper {
 
         Notification.Builder builder = new Notification.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notif_bell)
-                .setContentTitle(item.title)
+                .setContentTitle(useAlarmEscalation ? "URGENT: " + item.title : item.title)
                 .setContentText(contentText)
                 .setSubText(meta.toString())
                 .setColor(tag != null ? tag.colorHex : 0xFFFF5A36)
@@ -214,7 +301,7 @@ public final class NotificationHelper {
                 .setDeleteIntent(deletePi)
                 .setOngoing(item.isSticky)
                 .setAutoCancel(false)
-                .setCategory(Notification.CATEGORY_REMINDER)
+                .setCategory(useAlarmEscalation ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(
                         R.drawable.ic_check, "Mark Done", donePi).build())
@@ -222,6 +309,19 @@ public final class NotificationHelper {
                         R.drawable.ic_snooze, "Snooze", snoozePi).build())
                 .addAction(new Notification.Action.Builder(
                         R.drawable.ic_tomorrow, "Tomorrow", tomorrowPi).build());
+
+        if (useAlarmEscalation) {
+            Intent alertIntent = new Intent(context, com.reminduntildone.ui.AlarmAlertActivity.class);
+            alertIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            alertIntent.putExtra(AlarmScheduler.EXTRA_ITEM_ID, item.id);
+            PendingIntent fullPi = PendingIntent.getActivity(
+                    context,
+                    (int) (item.id * 10 + 9),
+                    alertIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            builder.setFullScreenIntent(fullPi, true);
+        }
 
         Notification.BigTextStyle bigStyle = new Notification.BigTextStyle()
                 .setBigContentTitle(item.title)

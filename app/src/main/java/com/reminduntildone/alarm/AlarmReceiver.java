@@ -18,6 +18,12 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || intent.getAction() == null) return;
+        if (AlarmScheduler.ACTION_MORNING_DIGEST.equals(intent.getAction())) {
+            NotificationHelper.showMorningDigestNotification(context);
+            com.reminduntildone.backup.AutoBackupManager.runIfDue(context);
+            AlarmScheduler.scheduleMorningDigest(context);
+            return;
+        }
         long itemId = intent.getLongExtra(AlarmScheduler.EXTRA_ITEM_ID, -1L);
         if (itemId <= 0) return;
 

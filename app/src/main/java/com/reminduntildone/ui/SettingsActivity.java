@@ -36,6 +36,7 @@ import java.util.List;
 public class SettingsActivity extends Activity {
     private static final int REQ_EXPORT_BACKUP = 3001;
     private static final int REQ_IMPORT_BACKUP = 3002;
+    private static final int REQ_PICK_AUTO_BACKUP_DIR = 3003;
     private static final int[] RETRY_OPTIONS = {0, 15, 30, 60, 120};
     private static final int[] SNOOZE_OPTIONS = {5, 10, 15, 30, 60};
     private static final int[] MAX_RETRY_OPTIONS = {0, 3, 5, 6, 10, 20};
@@ -47,6 +48,11 @@ public class SettingsActivity extends Activity {
     private LinearLayout retryRow;
     private LinearLayout snoozeRow;
     private Switch quietSwitch;
+    private Switch digestSwitch;
+    private TextView digestTimeBtn;
+    private Switch autoBackupSwitch;
+    private TextView autoBackupFolderBtn;
+    private TextView autoBackupStatusTv;
     private Switch keepAliveSwitch;
     private TextView batteryOptBtn;
     private TextView quietStartBtn;
@@ -182,6 +188,34 @@ public class SettingsActivity extends Activity {
         maxRetryRow = makeHorizontalChipsContainer(guardCard);
         body.addView(guardCard);
 
+        // 2b. Daily Morning Digest
+        LinearLayout digestCard = makeCard();
+        digestCard.addView(makeSectionTitle("Daily Morning Digest"));
+        LinearLayout dRow = new LinearLayout(this);
+        dRow.setOrientation(LinearLayout.HORIZONTAL);
+        dRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView dLbl = new TextView(this);
+        dLbl.setText("Daily summary of tasks due today & Inbox");
+        dLbl.setTextSize(14f);
+        dLbl.setTextColor(UiTheme.textPrimary(this));
+        dRow.addView(dLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        digestSwitch = new Switch(this);
+        digestSwitch.setOnCheckedChangeListener((b, checked) -> {
+            settings.morningDigestEnabled = checked;
+            SettingsStore.save(this, settings);
+            AlarmScheduler.scheduleMorningDigest(this);
+            refreshDigestUi();
+        });
+        dRow.addView(digestSwitch);
+        digestCard.addView(dRow);
+
+        digestTimeBtn = makePillButton(v -> pickDigestTime());
+        LinearLayout.LayoutParams dtp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dtp.topMargin = UiTheme.dp(this, 10);
+        digestCard.addView(digestTimeBtn, dtp);
+        body.addView(digestCard);
+
         // 3. Local Backup & Restore
         LinearLayout backupCard = makeCard();
         backupCard.addView(makeSectionTitle("Local Backup & Restore (100% Offline)"));
@@ -218,6 +252,47 @@ public class SettingsActivity extends Activity {
         bBtns.addView(exportBtn, eLp);
         bBtns.addView(importBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         backupCard.addView(bBtns, bblp);
+
+        LinearLayout abRow = new LinearLayout(this);
+        abRow.setOrientation(LinearLayout.HORIZONTAL);
+        abRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams abrp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        abrp.topMargin = UiTheme.dp(this, 14);
+        TextView abLbl = new TextView(this);
+        abLbl.setText("Auto-Backup Daily to Local Folder");
+        abLbl.setTextSize(14f);
+        abLbl.setTextColor(UiTheme.textPrimary(this));
+        abRow.addView(abLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        autoBackupSwitch = new Switch(this);
+        autoBackupSwitch.setOnCheckedChangeListener((b, checked) -> {
+            settings.autoBackupEnabled = checked;
+            SettingsStore.save(this, settings);
+            if (checked && (settings.autoBackupTreeUri == null || settings.autoBackupTreeUri.isEmpty())) {
+                launchPickAutoBackupFolder();
+            }
+        });
+        abRow.addView(autoBackupSwitch);
+        backupCard.addView(abRow, abrp);
+
+        LinearLayout abBtns = new LinearLayout(this);
+        abBtns.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams abbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        abbLp.topMargin = UiTheme.dp(this, 8);
+        autoBackupFolderBtn = makePillButton(v -> launchPickAutoBackupFolder());
+        TextView backupNowBtn = makePillButton(v -> runAutoBackupNow());
+        backupNowBtn.setText("Backup Now");
+        LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        fLp.rightMargin = UiTheme.dp(this, 8);
+        abBtns.addView(autoBackupFolderBtn, fLp);
+        abBtns.addView(backupNowBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        backupCard.addView(abBtns, abbLp);
+
+        autoBackupStatusTv = makeSubLabelWithMargin("");
+        backupCard.addView(autoBackupStatusTv);
+
         body.addView(backupCard);
 
         // 4. Tags Manager
@@ -391,9 +466,13 @@ public class SettingsActivity extends Activity {
         refreshRetryChips();
         refreshSnoozeChips();
         quietSwitch.setChecked(settings.quietHoursEnabled);
+        digestSwitch.setChecked(settings.morningDigestEnabled);
+        autoBackupSwitch.setChecked(settings.autoBackupEnabled);
         keepAliveSwitch.setChecked(settings.keepAliveNotificationEnabled);
         resumeQuietSwitch.setChecked(settings.resumeAfterQuietHours);
         refreshQuietUi();
+        refreshDigestUi();
+        refreshAutoBackupUi();
         refreshMaxRetryChips();
         refreshTagsList();
         refreshPermStatus();
@@ -496,6 +575,55 @@ public class SettingsActivity extends Activity {
             SettingsStore.save(this, settings);
             refreshQuietUi();
         }, current / 60, current % 60, false).show();
+    }
+
+    private void pickDigestTime() {
+        int current = settings.morningDigestMinutes;
+        new TimePickerDialog(this, (view, h, m) -> {
+            settings.morningDigestMinutes = h * 60 + m;
+            SettingsStore.save(this, settings);
+            AlarmScheduler.scheduleMorningDigest(this);
+            refreshDigestUi();
+        }, current / 60, current % 60, false).show();
+    }
+
+    private void refreshDigestUi() {
+        digestTimeBtn.setText("Digest Time: " + RetryPolicy.formatMinutesOfDay(settings.morningDigestMinutes));
+        digestTimeBtn.setEnabled(settings.morningDigestEnabled);
+        digestTimeBtn.setAlpha(settings.morningDigestEnabled ? 1f : 0.45f);
+    }
+
+    private void refreshAutoBackupUi() {
+        boolean hasFolder = settings.autoBackupTreeUri != null && !settings.autoBackupTreeUri.isEmpty();
+        autoBackupFolderBtn.setText(hasFolder ? "Change Folder" : "Pick Auto-Backup Folder");
+        if (!hasFolder) {
+            autoBackupStatusTv.setText("No auto-backup folder selected yet.");
+        } else if (settings.lastAutoBackupAt > 0) {
+            autoBackupStatusTv.setText("Last auto-backup: "
+                    + com.reminduntildone.logic.RecurrenceEngine.formatTrigger(
+                            settings.lastAutoBackupAt, System.currentTimeMillis(), java.time.ZoneId.systemDefault()));
+        } else {
+            autoBackupStatusTv.setText("Folder linked · Ready for daily automatic .zip backup.");
+        }
+    }
+
+    private void launchPickAutoBackupFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i, REQ_PICK_AUTO_BACKUP_DIR);
+    }
+
+    private void runAutoBackupNow() {
+        try {
+            com.reminduntildone.backup.AutoBackupManager.runNow(this);
+            settings = SettingsStore.load(this);
+            refreshAutoBackupUi();
+            Toast.makeText(this, "Auto-backup saved to folder!", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Auto-backup failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void refreshTagsList() {
@@ -609,6 +737,21 @@ public class SettingsActivity extends Activity {
             } catch (Exception e) {
                 Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
+        } else if (requestCode == REQ_PICK_AUTO_BACKUP_DIR) {
+            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (flags == 0) {
+                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+            }
+            try {
+                getContentResolver().takePersistableUriPermission(uri, flags);
+            } catch (Exception ignored) {
+            }
+            settings.autoBackupTreeUri = uri.toString();
+            settings.autoBackupEnabled = true;
+            SettingsStore.save(this, settings);
+            autoBackupSwitch.setChecked(true);
+            refreshAutoBackupUi();
+            Toast.makeText(this, "Auto-backup folder saved!", Toast.LENGTH_SHORT).show();
         } else if (requestCode == REQ_IMPORT_BACKUP) {
             new AlertDialog.Builder(this)
                     .setTitle("Restore Backup")

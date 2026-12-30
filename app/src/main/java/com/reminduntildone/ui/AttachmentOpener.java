@@ -14,6 +14,31 @@ public final class AttachmentOpener {
 
     public static void open(Context context, Attachment att) {
         if (att == null) return;
+        if (att.type == Attachment.Type.WEB_LINK) {
+            openExternal(context, att);
+            return;
+        }
+        String mime = att.mimeType != null ? att.mimeType.toLowerCase() : "";
+        String name = att.displayName != null ? att.displayName.toLowerCase() : "";
+        boolean supportsBuiltinPreview = mime.startsWith("image/")
+                || mime.startsWith("text/")
+                || mime.equals("application/pdf")
+                || name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")
+                || name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".pdf");
+
+        if (supportsBuiltinPreview && att.itemId > 0) {
+            Intent viewer = new Intent(context, AttachmentViewerActivity.class);
+            viewer.putExtra(AttachmentViewerActivity.EXTRA_ITEM_ID, att.itemId);
+            viewer.putExtra(AttachmentViewerActivity.EXTRA_ATTACHMENT_UUID, att.uuid);
+            viewer.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(viewer);
+        } else {
+            openExternal(context, att);
+        }
+    }
+
+    public static void openExternal(Context context, Attachment att) {
+        if (att == null) return;
         try {
             if (att.type == Attachment.Type.WEB_LINK) {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(att.uriOrPath));
@@ -22,16 +47,11 @@ public final class AttachmentOpener {
                 return;
             }
 
-            Uri targetUri;
-            if (att.type == Attachment.Type.INTERNAL_COPY) {
-                targetUri = AttachmentFileProvider.uriForStoredName(att.uriOrPath);
-            } else {
-                targetUri = Uri.parse(att.uriOrPath);
-            }
+            Uri targetUri = att.type == Attachment.Type.INTERNAL_COPY
+                    ? AttachmentFileProvider.uriForStoredName(att.uriOrPath)
+                    : Uri.parse(att.uriOrPath);
 
-            String mime = (att.mimeType != null && !att.mimeType.isEmpty())
-                    ? att.mimeType
-                    : "*/*";
+            String mime = (att.mimeType != null && !att.mimeType.isEmpty()) ? att.mimeType : "*/*";
 
             Intent view = new Intent(Intent.ACTION_VIEW);
             view.setDataAndType(targetUri, mime);

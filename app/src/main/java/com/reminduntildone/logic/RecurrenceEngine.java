@@ -7,6 +7,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -72,10 +73,38 @@ public final class RecurrenceEngine {
         if (item.repeatType == RepeatType.NONE) {
             return 0L;
         }
+        if (item.repeatType == RepeatType.INTERVAL_AFTER_COMPLETION) {
+            int days = Math.max(1, item.repeatIntervalDays);
+            LocalDate baseDate = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate();
+            ZonedDateTime target = ZonedDateTime.of(
+                    baseDate.plusDays(days),
+                    LocalTime.of(item.hourOfDay, item.minute),
+                    zone
+            );
+            return target.toInstant().toEpochMilli();
+        }
         long baseMillis = Math.max(nowMillis, item.nextTriggerAt);
         LocalDate startDate = item.nextTriggerAt > 0
                 ? Instant.ofEpochMilli(item.nextTriggerAt).atZone(zone).toLocalDate()
                 : Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate();
+
+        if (item.repeatType == RepeatType.MONTHLY) {
+            int targetDay = startDate.getDayOfMonth();
+            YearMonth ym = YearMonth.from(startDate);
+            for (int i = 1; i <= 24; i++) {
+                YearMonth nextYm = ym.plusMonths(i);
+                int clampedDay = Math.min(targetDay, nextYm.lengthOfMonth());
+                ZonedDateTime cand = ZonedDateTime.of(
+                        nextYm.atDay(clampedDay),
+                        LocalTime.of(item.hourOfDay, item.minute),
+                        zone
+                );
+                long candMillis = cand.toInstant().toEpochMilli();
+                if (candMillis > baseMillis) {
+                    return candMillis;
+                }
+            }
+        }
 
         ZonedDateTime candidate = ZonedDateTime.of(
                 startDate,
@@ -134,9 +163,27 @@ public final class RecurrenceEngine {
         return zdt.format(DATE_TIME_FMT);
     }
 
+    public static long computeMorningDigestNext(int digestMinutes, long nowMillis, ZoneId zone) {
+        int clamped = ((digestMinutes % 1440) + 1440) % 1440;
+        LocalDate today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate();
+        LocalTime time = LocalTime.of(clamped / 60, clamped % 60);
+        ZonedDateTime candidate = ZonedDateTime.of(today, time, zone);
+        if (candidate.toInstant().toEpochMilli() <= nowMillis) {
+            candidate = candidate.plusDays(1);
+        }
+        return candidate.toInstant().toEpochMilli();
+    }
+
     public static String formatRepeatLabel(ReminderItem item) {
         if (item.repeatType == RepeatType.DAILY) {
             return "Daily";
+        }
+        if (item.repeatType == RepeatType.MONTHLY) {
+            return "Monthly";
+        }
+        if (item.repeatType == RepeatType.INTERVAL_AFTER_COMPLETION) {
+            int d = Math.max(1, item.repeatIntervalDays);
+            return d == 1 ? "1 day after done" : d + " days after done";
         }
         if (item.repeatType == RepeatType.CUSTOM_DAYS) {
             int mask = item.repeatDaysMask;

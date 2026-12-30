@@ -6,7 +6,9 @@ public class ReminderItem {
     public enum RepeatType {
         NONE(0),
         DAILY(1),
-        CUSTOM_DAYS(2);
+        CUSTOM_DAYS(2),
+        MONTHLY(3),
+        INTERVAL_AFTER_COMPLETION(4);
 
         public final int code;
 
@@ -53,10 +55,13 @@ public class ReminderItem {
     public int minute = 0;
     public RepeatType repeatType = RepeatType.NONE;
     public int repeatDaysMask = 0;
+    public int repeatIntervalDays = 14;
 
     // Smart retry / nagging fields
     public int retryIntervalMinutes = RETRY_USE_DEFAULT;
     public boolean isSticky = false;
+    public boolean escalateToAlarm = false;
+    public boolean remindOnUnlock = false;
     public int retryCount = 0;
     public long nextRetryAt = 0L;
     public boolean isActiveNotification = false;
@@ -79,8 +84,11 @@ public class ReminderItem {
         c.minute = minute;
         c.repeatType = repeatType;
         c.repeatDaysMask = repeatDaysMask;
+        c.repeatIntervalDays = repeatIntervalDays;
         c.retryIntervalMinutes = retryIntervalMinutes;
         c.isSticky = isSticky;
+        c.escalateToAlarm = escalateToAlarm;
+        c.remindOnUnlock = remindOnUnlock;
         c.retryCount = retryCount;
         c.nextRetryAt = nextRetryAt;
         c.isActiveNotification = isActiveNotification;

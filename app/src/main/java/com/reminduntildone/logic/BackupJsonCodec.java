@@ -2,6 +2,7 @@ package com.reminduntildone.logic;
 
 import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.Attachment;
+import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.CompletionRecord;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
@@ -22,6 +23,7 @@ public final class BackupJsonCodec {
         public List<Tag> tags = new ArrayList<>();
         public List<ReminderItem> items = new ArrayList<>();
         public List<Attachment> attachments = new ArrayList<>();
+        public List<ChecklistItem> checklists = new ArrayList<>();
         public List<CompletionRecord> completions = new ArrayList<>();
     }
 
@@ -42,6 +44,11 @@ public final class BackupJsonCodec {
         settingsObj.put("maxRetryCount", bundle.settings.maxRetryCount);
         settingsObj.put("themeMode", bundle.settings.themeMode);
         settingsObj.put("keepAliveNotificationEnabled", bundle.settings.keepAliveNotificationEnabled);
+        settingsObj.put("morningDigestEnabled", bundle.settings.morningDigestEnabled);
+        settingsObj.put("morningDigestMinutes", bundle.settings.morningDigestMinutes);
+        settingsObj.put("autoBackupEnabled", bundle.settings.autoBackupEnabled);
+        settingsObj.put("autoBackupTreeUri", bundle.settings.autoBackupTreeUri != null ? bundle.settings.autoBackupTreeUri : "");
+        settingsObj.put("lastAutoBackupAt", bundle.settings.lastAutoBackupAt);
         root.put("settings", settingsObj);
 
         JSONArray tagsArr = new JSONArray();
@@ -73,8 +80,11 @@ public final class BackupJsonCodec {
             obj.put("minute", item.minute);
             obj.put("repeatType", item.repeatType.code);
             obj.put("repeatDaysMask", item.repeatDaysMask);
+            obj.put("repeatIntervalDays", item.repeatIntervalDays);
             obj.put("retryIntervalMinutes", item.retryIntervalMinutes);
             obj.put("isSticky", item.isSticky);
+            obj.put("escalateToAlarm", item.escalateToAlarm);
+            obj.put("remindOnUnlock", item.remindOnUnlock);
             obj.put("retryCount", item.retryCount);
             obj.put("nextRetryAt", item.nextRetryAt);
             obj.put("isActiveNotification", item.isActiveNotification);
@@ -98,6 +108,19 @@ public final class BackupJsonCodec {
             attachArr.put(obj);
         }
         root.put("attachments", attachArr);
+
+        JSONArray checkArr = new JSONArray();
+        for (ChecklistItem ci : bundle.checklists) {
+            JSONObject obj = new JSONObject();
+            obj.put("id", ci.id);
+            obj.put("uuid", ci.uuid);
+            obj.put("itemId", ci.itemId);
+            obj.put("text", ci.text);
+            obj.put("isChecked", ci.isChecked);
+            obj.put("sortOrder", ci.sortOrder);
+            checkArr.put(obj);
+        }
+        root.put("checklists", checkArr);
 
         JSONArray compArr = new JSONArray();
         for (CompletionRecord rec : bundle.completions) {
@@ -132,6 +155,16 @@ public final class BackupJsonCodec {
             bundle.settings.themeMode = settingsObj.optInt("themeMode", AppSettings.THEME_SYSTEM);
             bundle.settings.keepAliveNotificationEnabled =
                     settingsObj.optBoolean("keepAliveNotificationEnabled", true);
+            bundle.settings.morningDigestEnabled =
+                    settingsObj.optBoolean("morningDigestEnabled", true);
+            bundle.settings.morningDigestMinutes =
+                    settingsObj.optInt("morningDigestMinutes", 8 * 60);
+            bundle.settings.autoBackupEnabled =
+                    settingsObj.optBoolean("autoBackupEnabled", false);
+            bundle.settings.autoBackupTreeUri =
+                    settingsObj.optString("autoBackupTreeUri", "");
+            bundle.settings.lastAutoBackupAt =
+                    settingsObj.optLong("lastAutoBackupAt", 0L);
         }
 
         JSONArray tagsArr = root.optJSONArray("tags");
@@ -167,8 +200,11 @@ public final class BackupJsonCodec {
                 item.minute = obj.optInt("minute", 0);
                 item.repeatType = ReminderItem.RepeatType.fromCode(obj.optInt("repeatType", 0));
                 item.repeatDaysMask = obj.optInt("repeatDaysMask", 0);
+                item.repeatIntervalDays = obj.optInt("repeatIntervalDays", 14);
                 item.retryIntervalMinutes = obj.optInt("retryIntervalMinutes", ReminderItem.RETRY_USE_DEFAULT);
                 item.isSticky = obj.optBoolean("isSticky", false);
+                item.escalateToAlarm = obj.optBoolean("escalateToAlarm", false);
+                item.remindOnUnlock = obj.optBoolean("remindOnUnlock", false);
                 item.retryCount = obj.optInt("retryCount", 0);
                 item.nextRetryAt = obj.optLong("nextRetryAt", 0L);
                 item.isActiveNotification = obj.optBoolean("isActiveNotification", false);
@@ -192,6 +228,21 @@ public final class BackupJsonCodec {
                 att.contextNote = obj.optString("contextNote", "");
                 att.createdAt = obj.optLong("createdAt", System.currentTimeMillis());
                 bundle.attachments.add(att);
+            }
+        }
+
+        JSONArray checkArr = root.optJSONArray("checklists");
+        if (checkArr != null) {
+            for (int i = 0; i < checkArr.length(); i++) {
+                JSONObject obj = checkArr.getJSONObject(i);
+                ChecklistItem ci = new ChecklistItem();
+                ci.id = obj.optLong("id", 0L);
+                ci.uuid = obj.optString("uuid", UUID.randomUUID().toString());
+                ci.itemId = obj.optLong("itemId", 0L);
+                ci.text = obj.optString("text", "");
+                ci.isChecked = obj.optBoolean("isChecked", false);
+                ci.sortOrder = obj.optInt("sortOrder", i);
+                bundle.checklists.add(ci);
             }
         }
 

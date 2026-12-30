@@ -47,7 +47,8 @@ public final class ReminderStateMachine {
         updated.updatedAt = nowMillis;
 
         long nextPrimary = 0L;
-        if (updated.repeatType != RepeatType.NONE) {
+        if (updated.repeatType != RepeatType.NONE
+                && updated.repeatType != RepeatType.INTERVAL_AFTER_COMPLETION) {
             nextPrimary = RecurrenceEngine.computeNextAfterOccurrence(updated, nowMillis, zone);
             updated.nextTriggerAt = nextPrimary;
         }
@@ -140,10 +141,12 @@ public final class ReminderStateMachine {
 
         // Repeating reminder:
         // If current.isActiveNotification was true, onPrimaryAlarmFired ALREADY advanced
-        // nextTriggerAt to the future occurrence (> nowMillis). Keep it if still in future;
-        // otherwise advance from now/nextTriggerAt.
+        // nextTriggerAt to the future occurrence (> nowMillis) for fixed schedules.
+        // For INTERVAL_AFTER_COMPLETION, always recompute from nowMillis.
         long nextTrigger = updated.nextTriggerAt;
-        if (!current.isActiveNotification || nextTrigger <= nowMillis) {
+        if (updated.repeatType == RepeatType.INTERVAL_AFTER_COMPLETION
+                || !current.isActiveNotification
+                || nextTrigger <= nowMillis) {
             nextTrigger = RecurrenceEngine.computeNextAfterOccurrence(updated, nowMillis, zone);
             updated.nextTriggerAt = nextTrigger;
         }
@@ -166,6 +169,38 @@ public final class ReminderStateMachine {
         updated.updatedAt = nowMillis;
 
         return new TransitionResult(updated, false, false, false, updated.nextTriggerAt, 0L);
+    }
+
+    public static TransitionResult deferUntil(
+            ReminderItem current,
+            long targetMillis,
+            long nowMillis,
+            ZoneId zone
+    ) {
+        ReminderItem updated = current.copy();
+        updated.isInbox = false;
+        updated.isCompleted = false;
+        updated.isActiveNotification = false;
+        updated.retryCount = 0;
+        updated.nextRetryAt = 0L;
+        updated.updatedAt = nowMillis;
+
+        if (updated.repeatType != RepeatType.NONE
+                && updated.repeatType != RepeatType.INTERVAL_AFTER_COMPLETION
+                && updated.nextTriggerAt > nowMillis
+                && targetMillis < updated.nextTriggerAt) {
+            updated.snoozedUntil = targetMillis;
+            return new TransitionResult(updated, false, false, false, updated.nextTriggerAt, 0L);
+        }
+
+        updated.snoozedUntil = 0L;
+        updated.nextTriggerAt = targetMillis;
+        if (updated.repeatType == RepeatType.NONE) {
+            java.time.ZonedDateTime zdt = java.time.Instant.ofEpochMilli(targetMillis).atZone(zone);
+            updated.hourOfDay = zdt.getHour();
+            updated.minute = zdt.getMinute();
+        }
+        return new TransitionResult(updated, false, false, true, targetMillis, 0L);
     }
 
     public static TransitionResult moveToTomorrow(

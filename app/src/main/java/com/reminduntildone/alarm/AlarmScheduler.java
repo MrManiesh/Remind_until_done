@@ -7,15 +7,21 @@ import android.content.Intent;
 import android.os.Build;
 
 import com.reminduntildone.data.ReminderRepository;
+import com.reminduntildone.data.SettingsStore;
+import com.reminduntildone.logic.RecurrenceEngine;
+import com.reminduntildone.model.AppSettings;
 import com.reminduntildone.model.ReminderItem;
 
+import java.time.ZoneId;
 import java.util.List;
 
 public final class AlarmScheduler {
     public static final String ACTION_PRIMARY_ALARM = "com.reminduntildone.action.PRIMARY_ALARM";
     public static final String ACTION_RETRY_ALARM = "com.reminduntildone.action.RETRY_ALARM";
     public static final String ACTION_SNOOZE_ALARM = "com.reminduntildone.action.SNOOZE_ALARM";
+    public static final String ACTION_MORNING_DIGEST = "com.reminduntildone.action.MORNING_DIGEST";
     public static final String EXTRA_ITEM_ID = "item_id";
+    private static final int REQ_MORNING_DIGEST = 900001;
 
     private AlarmScheduler() {}
 
@@ -90,6 +96,33 @@ public final class AlarmScheduler {
             if (repostActiveNotifications && item.isActiveNotification) {
                 NotificationHelper.showReminderNotification(context, item, item.retryCount > 0);
             }
+        }
+        scheduleMorningDigest(context);
+    }
+
+    public static void scheduleMorningDigest(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.setAction(ACTION_MORNING_DIGEST);
+        PendingIntent pi = PendingIntent.getBroadcast(
+                context,
+                REQ_MORNING_DIGEST,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        AppSettings settings = SettingsStore.load(context);
+        if (!settings.morningDigestEnabled) {
+            am.cancel(pi);
+            pi.cancel();
+            return;
+        }
+        long nextAt = RecurrenceEngine.computeMorningDigestNext(
+                settings.morningDigestMinutes, System.currentTimeMillis(), ZoneId.systemDefault());
+        if (canScheduleExact(context)) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextAt, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextAt, pi);
         }
     }
 

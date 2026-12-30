@@ -9,11 +9,12 @@ import java.util.UUID;
 
 public class AppDatabaseHelper extends SQLiteOpenHelper {
     public static final String DB_NAME = "remind_until_done.db";
-    public static final int DB_VERSION = 1;
+    public static final int DB_VERSION = 2;
 
     public static final String TABLE_TAGS = "tags";
     public static final String TABLE_ITEMS = "items";
     public static final String TABLE_ATTACHMENTS = "attachments";
+    public static final String TABLE_CHECKLISTS = "checklist_items";
     public static final String TABLE_COMPLETIONS = "completion_history";
 
     public AppDatabaseHelper(Context context) {
@@ -51,8 +52,11 @@ public class AppDatabaseHelper extends SQLiteOpenHelper {
                 + "minute INTEGER NOT NULL DEFAULT 0,"
                 + "repeat_type INTEGER NOT NULL DEFAULT 0,"
                 + "repeat_days_mask INTEGER NOT NULL DEFAULT 0,"
+                + "repeat_interval_days INTEGER NOT NULL DEFAULT 14,"
                 + "retry_interval_minutes INTEGER NOT NULL DEFAULT -1,"
                 + "is_sticky INTEGER NOT NULL DEFAULT 0,"
+                + "escalate_to_alarm INTEGER NOT NULL DEFAULT 0,"
+                + "remind_on_unlock INTEGER NOT NULL DEFAULT 0,"
                 + "retry_count INTEGER NOT NULL DEFAULT 0,"
                 + "next_retry_at INTEGER NOT NULL DEFAULT 0,"
                 + "is_active_notification INTEGER NOT NULL DEFAULT 0,"
@@ -72,6 +76,16 @@ public class AppDatabaseHelper extends SQLiteOpenHelper {
                 + "FOREIGN KEY(item_id) REFERENCES " + TABLE_ITEMS + "(id) ON DELETE CASCADE"
                 + ")");
 
+        db.execSQL("CREATE TABLE " + TABLE_CHECKLISTS + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "uuid TEXT NOT NULL UNIQUE,"
+                + "item_id INTEGER NOT NULL,"
+                + "text TEXT NOT NULL,"
+                + "is_checked INTEGER NOT NULL DEFAULT 0,"
+                + "sort_order INTEGER NOT NULL DEFAULT 0,"
+                + "FOREIGN KEY(item_id) REFERENCES " + TABLE_ITEMS + "(id) ON DELETE CASCADE"
+                + ")");
+
         db.execSQL("CREATE TABLE " + TABLE_COMPLETIONS + " ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + "item_uuid TEXT NOT NULL,"
@@ -85,6 +99,7 @@ public class AppDatabaseHelper extends SQLiteOpenHelper {
 
         db.execSQL("CREATE INDEX idx_items_state ON " + TABLE_ITEMS + "(is_completed, is_inbox, next_trigger_at)");
         db.execSQL("CREATE INDEX idx_attachments_item ON " + TABLE_ATTACHMENTS + "(item_id)");
+        db.execSQL("CREATE INDEX idx_checklists_item ON " + TABLE_CHECKLISTS + "(item_id)");
 
         seedDefaultTags(db);
     }
@@ -105,6 +120,20 @@ public class AppDatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Initial version 1
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN repeat_interval_days INTEGER NOT NULL DEFAULT 14");
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN escalate_to_alarm INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE " + TABLE_ITEMS + " ADD COLUMN remind_on_unlock INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_CHECKLISTS + " ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "uuid TEXT NOT NULL UNIQUE,"
+                    + "item_id INTEGER NOT NULL,"
+                    + "text TEXT NOT NULL,"
+                    + "is_checked INTEGER NOT NULL DEFAULT 0,"
+                    + "sort_order INTEGER NOT NULL DEFAULT 0,"
+                    + "FOREIGN KEY(item_id) REFERENCES " + TABLE_ITEMS + "(id) ON DELETE CASCADE"
+                    + ")");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_checklists_item ON " + TABLE_CHECKLISTS + "(item_id)");
+        }
     }
 }

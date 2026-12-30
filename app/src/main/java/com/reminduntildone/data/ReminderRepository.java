@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.reminduntildone.model.Attachment;
+import com.reminduntildone.model.ChecklistItem;
 import com.reminduntildone.model.CompletionRecord;
 import com.reminduntildone.model.ReminderItem;
 import com.reminduntildone.model.Tag;
@@ -130,6 +131,11 @@ public class ReminderRepository {
 
     public synchronized List<ReminderItem> getAllScheduledForReschedule() {
         return runItemQuery("is_completed = 0 AND is_inbox = 0", null, "next_trigger_at ASC");
+    }
+
+    public synchronized List<ReminderItem> getActiveUnlockReminders() {
+        return runItemQuery("is_completed = 0 AND is_inbox = 0 AND is_active_notification = 1 AND remind_on_unlock = 1",
+                null, "next_trigger_at ASC");
     }
 
     public synchronized List<ReminderItem> getAllItems() {
@@ -291,6 +297,81 @@ public class ReminderRepository {
         }
     }
 
+    public synchronized List<ChecklistItem> getChecklistForItem(long itemId) {
+        List<ChecklistItem> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        try (Cursor c = db.query(AppDatabaseHelper.TABLE_CHECKLISTS, null, "item_id = ?",
+                new String[]{String.valueOf(itemId)}, null, null, "sort_order ASC, id ASC")) {
+            while (c.moveToNext()) {
+                list.add(readChecklist(c));
+            }
+        }
+        return list;
+    }
+
+    public synchronized List<ChecklistItem> getAllChecklists() {
+        List<ChecklistItem> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        try (Cursor c = db.query(AppDatabaseHelper.TABLE_CHECKLISTS, null, null, null, null, null, "item_id ASC, sort_order ASC, id ASC")) {
+            while (c.moveToNext()) {
+                list.add(readChecklist(c));
+            }
+        }
+        return list;
+    }
+
+    public synchronized Map<Long, List<ChecklistItem>> getChecklistsGroupedByItem() {
+        Map<Long, List<ChecklistItem>> map = new HashMap<>();
+        for (ChecklistItem ci : getAllChecklists()) {
+            map.computeIfAbsent(ci.itemId, k -> new ArrayList<>()).add(ci);
+        }
+        return map;
+    }
+
+    public synchronized ChecklistItem saveChecklistItem(ChecklistItem ci) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        if (ci.uuid == null || ci.uuid.isEmpty()) {
+            ci.uuid = UUID.randomUUID().toString();
+        }
+        ContentValues cv = new ContentValues();
+        cv.put("uuid", ci.uuid);
+        cv.put("item_id", ci.itemId);
+        cv.put("text", ci.text != null ? ci.text.trim() : "");
+        cv.put("is_checked", ci.isChecked ? 1 : 0);
+        cv.put("sort_order", ci.sortOrder);
+        if (ci.id > 0) {
+            db.update(AppDatabaseHelper.TABLE_CHECKLISTS, cv, "id = ?", new String[]{String.valueOf(ci.id)});
+        } else {
+            ci.id = db.insert(AppDatabaseHelper.TABLE_CHECKLISTS, null, cv);
+        }
+        return ci;
+    }
+
+    public synchronized void replaceItemChecklist(long itemId, List<ChecklistItem> desired) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete(AppDatabaseHelper.TABLE_CHECKLISTS, "item_id = ?", new String[]{String.valueOf(itemId)});
+            for (int i = 0; i < desired.size(); i++) {
+                ChecklistItem ci = desired.get(i);
+                ci.id = 0;
+                ci.itemId = itemId;
+                ci.sortOrder = i;
+                saveChecklistItem(ci);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public synchronized void toggleChecklistItem(long checklistId, boolean checked) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("is_checked", checked ? 1 : 0);
+        db.update(AppDatabaseHelper.TABLE_CHECKLISTS, cv, "id = ?", new String[]{String.valueOf(checklistId)});
+    }
+
     public synchronized void addCompletionRecord(ReminderItem item, Tag tag, long completedAt, boolean wasEarly) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues cv = new ContentValues();
@@ -343,11 +424,13 @@ public class ReminderRepository {
             List<Tag> tags,
             List<ReminderItem> items,
             List<Attachment> attachments,
+            List<ChecklistItem> checklists,
             List<CompletionRecord> completions
     ) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         db.beginTransaction();
         try {
+            db.delete(AppDatabaseHelper.TABLE_CHECKLISTS, null, null);
             db.delete(AppDatabaseHelper.TABLE_ATTACHMENTS, null, null);
             db.delete(AppDatabaseHelper.TABLE_ITEMS, null, null);
             db.delete(AppDatabaseHelper.TABLE_TAGS, null, null);
@@ -387,6 +470,17 @@ public class ReminderRepository {
                 }
             }
 
+            if (checklists != null) {
+                for (ChecklistItem ci : checklists) {
+                    Long newItemId = itemIdMap.get(ci.itemId);
+                    if (newItemId != null) {
+                        ci.id = 0;
+                        ci.itemId = newItemId;
+                        saveChecklistItem(ci);
+                    }
+                }
+            }
+
             for (CompletionRecord rec : completions) {
                 ContentValues cv = new ContentValues();
                 cv.put("item_uuid", rec.itemUuid);
@@ -409,6 +503,7 @@ public class ReminderRepository {
             List<Tag> tags,
             List<ReminderItem> items,
             List<Attachment> attachments,
+            List<ChecklistItem> checklists,
             List<CompletionRecord> completions
     ) {
         Map<String, Tag> existingTagsByName = new HashMap<>();
@@ -471,6 +566,22 @@ public class ReminderRepository {
             }
         }
 
+        if (checklists != null) {
+            Map<String, ChecklistItem> existingCheckByUuid = new HashMap<>();
+            for (ChecklistItem ci : getAllChecklists()) {
+                existingCheckByUuid.put(ci.uuid, ci);
+            }
+            for (ChecklistItem ci : checklists) {
+                Long mappedItemId = itemIdMap.get(ci.itemId);
+                if (mappedItemId == null) continue;
+                if (!existingCheckByUuid.containsKey(ci.uuid)) {
+                    ci.id = 0;
+                    ci.itemId = mappedItemId;
+                    saveChecklistItem(ci);
+                }
+            }
+        }
+
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         for (CompletionRecord rec : completions) {
             ContentValues cv = new ContentValues();
@@ -501,8 +612,11 @@ public class ReminderRepository {
         cv.put("minute", item.minute);
         cv.put("repeat_type", item.repeatType.code);
         cv.put("repeat_days_mask", item.repeatDaysMask);
+        cv.put("repeat_interval_days", item.repeatIntervalDays);
         cv.put("retry_interval_minutes", item.retryIntervalMinutes);
         cv.put("is_sticky", item.isSticky ? 1 : 0);
+        cv.put("escalate_to_alarm", item.escalateToAlarm ? 1 : 0);
+        cv.put("remind_on_unlock", item.remindOnUnlock ? 1 : 0);
         cv.put("retry_count", item.retryCount);
         cv.put("next_retry_at", item.nextRetryAt);
         cv.put("is_active_notification", item.isActiveNotification ? 1 : 0);
@@ -527,8 +641,11 @@ public class ReminderRepository {
         item.minute = c.getInt(c.getColumnIndexOrThrow("minute"));
         item.repeatType = ReminderItem.RepeatType.fromCode(c.getInt(c.getColumnIndexOrThrow("repeat_type")));
         item.repeatDaysMask = c.getInt(c.getColumnIndexOrThrow("repeat_days_mask"));
+        item.repeatIntervalDays = c.getInt(c.getColumnIndexOrThrow("repeat_interval_days"));
         item.retryIntervalMinutes = c.getInt(c.getColumnIndexOrThrow("retry_interval_minutes"));
         item.isSticky = c.getInt(c.getColumnIndexOrThrow("is_sticky")) == 1;
+        item.escalateToAlarm = c.getInt(c.getColumnIndexOrThrow("escalate_to_alarm")) == 1;
+        item.remindOnUnlock = c.getInt(c.getColumnIndexOrThrow("remind_on_unlock")) == 1;
         item.retryCount = c.getInt(c.getColumnIndexOrThrow("retry_count"));
         item.nextRetryAt = c.getLong(c.getColumnIndexOrThrow("next_retry_at"));
         item.isActiveNotification = c.getInt(c.getColumnIndexOrThrow("is_active_notification")) == 1;
@@ -548,5 +665,16 @@ public class ReminderRepository {
         att.contextNote = c.getString(c.getColumnIndexOrThrow("context_note"));
         att.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
         return att;
+    }
+
+    private ChecklistItem readChecklist(Cursor c) {
+        ChecklistItem ci = new ChecklistItem();
+        ci.id = c.getLong(c.getColumnIndexOrThrow("id"));
+        ci.uuid = c.getString(c.getColumnIndexOrThrow("uuid"));
+        ci.itemId = c.getLong(c.getColumnIndexOrThrow("item_id"));
+        ci.text = c.getString(c.getColumnIndexOrThrow("text"));
+        ci.isChecked = c.getInt(c.getColumnIndexOrThrow("is_checked")) == 1;
+        ci.sortOrder = c.getInt(c.getColumnIndexOrThrow("sort_order"));
+        return ci;
     }
 }
