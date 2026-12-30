@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remind Until Done</string>
+    <string name="launcher_label">Until Done</string>
+    <string name="tagline">Offline reminders that don\'t give up.</string>
+    <string name="title_edit_item">Edit Item</string>
+    <string name="title_settings">Settings &amp; Backup</string>
+    <string name="title_quick_add">Quick Capture</string>
+    <string name="title_share_capture">Save to Until Done</string>
+    <string name="tile_label">Quick Capture</string>
+    <string name="shortcut_quick_add_short">Quick Add</string>
+    <string name="shortcut_quick_add_long">Quick Capture Note or Reminder</string>
+</resources>

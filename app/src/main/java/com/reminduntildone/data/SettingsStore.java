@@ -1,0 +1,47 @@
+package com.reminduntildone.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.reminduntildone.model.AppSettings;
+
+public final class SettingsStore {
+    private static final String PREFS_NAME = "remind_until_done_prefs";
+    private static final String KEY_RETRY_MINUTES = "default_retry_minutes";
+    private static final String KEY_SNOOZE_MINUTES = "default_snooze_minutes";
+    private static final String KEY_QUIET_ENABLED = "quiet_hours_enabled";
+    private static final String KEY_QUIET_START = "quiet_start_minutes";
+    private static final String KEY_QUIET_END = "quiet_end_minutes";
+    private static final String KEY_RESUME_AFTER_QUIET = "resume_after_quiet";
+    private static final String KEY_MAX_RETRY = "max_retry_count";
+
+    private SettingsStore() {}
+
+    public static AppSettings load(Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        AppSettings s = new AppSettings();
+        s.defaultRetryMinutes = prefs.getInt(KEY_RETRY_MINUTES, 30);
+        s.defaultSnoozeMinutes = prefs.getInt(KEY_SNOOZE_MINUTES, 15);
+        s.quietHoursEnabled = prefs.getBoolean(KEY_QUIET_ENABLED, true);
+        s.quietStartMinutes = prefs.getInt(KEY_QUIET_START, 23 * 60);
+        s.quietEndMinutes = prefs.getInt(KEY_QUIET_END, 7 * 60);
+        s.resumeAfterQuietHours = prefs.getBoolean(KEY_RESUME_AFTER_QUIET, false);
+        s.maxRetryCount = prefs.getInt(KEY_MAX_RETRY, 6);
+        return s;
+    }
+
+    public static void save(Context context, AppSettings s) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+                .putInt(KEY_RETRY_MINUTES, s.defaultRetryMinutes)
+                .putInt(KEY_SNOOZE_MINUTES, s.defaultSnoozeMinutes)
+                .putBoolean(KEY_QUIET_ENABLED, s.quietHoursEnabled)
+                .putInt(KEY_QUIET_START, s.quietStartMinutes)
+                .putInt(KEY_QUIET_END, s.quietEndMinutes)
+                .putBoolean(KEY_RESUME_AFTER_QUIET, s.resumeAfterQuietHours)
+                .putInt(KEY_MAX_RETRY, s.maxRetryCount)
+                .apply();
+    }
+}
