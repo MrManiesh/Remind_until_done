@@ -184,6 +184,7 @@ public class LogicTests {
         BackupJsonCodec.BackupBundle bundle = new BackupJsonCodec.BackupBundle();
         bundle.settings.defaultRetryMinutes = 60;
         bundle.settings.quietStartMinutes = 22 * 60 + 30;
+        bundle.settings.themeMode = AppSettings.THEME_DARK;
         bundle.tags.add(new Tag(1, "tag-1", "Read", 0xFFD97706));
 
         ReminderItem item = new ReminderItem();
@@ -217,6 +218,7 @@ public class LogicTests {
         BackupJsonCodec.BackupBundle decoded = BackupJsonCodec.decode(json);
 
         assertEquals(60, decoded.settings.defaultRetryMinutes, "Settings retry");
+        assertEquals(AppSettings.THEME_DARK, decoded.settings.themeMode, "Settings themeMode");
         assertEquals(1, decoded.tags.size(), "Tags count");
         assertEquals(1, decoded.items.size(), "Items count");
         assertTrue(decoded.items.get(0).isSticky, "Sticky preserved");

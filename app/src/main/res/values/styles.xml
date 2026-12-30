@@ -1,19 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RemindUntilDone" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#4F46E5</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:colorPrimary">#4F46E5</item>
-        <item name="android:colorAccent">#4F46E5</item>
+    <style name="Theme.RemindUntilDone.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#18181B</item>
+        <item name="android:navigationBarColor">#FFFDF9</item>
+        <item name="android:colorPrimary">#FF5A36</item>
+        <item name="android:colorAccent">#FF5A36</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <style name="Theme.RemindUntilDone.Dialog" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.RemindUntilDone.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#141417</item>
+        <item name="android:navigationBarColor">#18181D</item>
+        <item name="android:colorPrimary">#FF6B4A</item>
+        <item name="android:colorAccent">#FF6B4A</item>
+    </style>
+
+    <style name="Theme.RemindUntilDone" parent="Theme.RemindUntilDone.Light" />
+
+    <style name="Theme.RemindUntilDone.Dialog.Light" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.55</item>
-        <item name="android:colorPrimary">#4F46E5</item>
-        <item name="android:colorAccent">#4F46E5</item>
+        <item name="android:colorPrimary">#FF5A36</item>
+        <item name="android:colorAccent">#FF5A36</item>
     </style>
+
+    <style name="Theme.RemindUntilDone.Dialog.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.65</item>
+        <item name="android:colorPrimary">#FF6B4A</item>
+        <item name="android:colorAccent">#FF6B4A</item>
+    </style>
+
+    <style name="Theme.RemindUntilDone.Dialog" parent="Theme.RemindUntilDone.Dialog.Light" />
 </resources>

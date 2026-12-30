@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity {
     private AppSettings settings;
     private ReminderRepository repo;
 
+    private LinearLayout themeRow;
     private LinearLayout retryRow;
     private LinearLayout snoozeRow;
     private Switch quietSwitch;
@@ -55,6 +56,7 @@ public class SettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this, false);
         super.onCreate(savedInstanceState);
         repo = ReminderRepository.getInstance(this);
         settings = SettingsStore.load(this);
@@ -103,6 +105,13 @@ public class SettingsActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(hPad, UiTheme.dp(this, 10), hPad, UiTheme.dp(this, 36));
+
+        // 0. Appearance (Light / Dark / System)
+        LinearLayout themeCard = makeCard();
+        themeCard.addView(makeSectionTitle("Appearance"));
+        themeCard.addView(makeSubLabel("Choose Light mode, Dark mode, or follow your device theme"));
+        themeRow = makeHorizontalChipsContainer(themeCard);
+        body.addView(themeCard);
 
         // 1. Retry & Snooze Defaults
         LinearLayout retryCard = makeCard();
@@ -335,6 +344,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void refreshUi() {
+        refreshThemeChips();
         refreshRetryChips();
         refreshSnoozeChips();
         quietSwitch.setChecked(settings.quietHoursEnabled);
@@ -343,6 +353,24 @@ public class SettingsActivity extends Activity {
         refreshMaxRetryChips();
         refreshTagsList();
         refreshPermStatus();
+    }
+
+    private void refreshThemeChips() {
+        themeRow.removeAllViews();
+        int[] modes = {AppSettings.THEME_SYSTEM, AppSettings.THEME_LIGHT, AppSettings.THEME_DARK};
+        String[] labels = {"System Default", "Light Mode", "Dark Mode"};
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            boolean active = settings.themeMode == mode;
+            TextView chip = makeChip(labels[i], active, v -> {
+                if (settings.themeMode != mode) {
+                    settings.themeMode = mode;
+                    SettingsStore.save(this, settings);
+                    recreate();
+                }
+            });
+            themeRow.addView(chip);
+        }
     }
 
     private void refreshRetryChips() {

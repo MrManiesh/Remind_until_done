@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF_PERM = 1001;
 
     private ReminderRepository repo;
+    private int appliedThemeMode;
     private int currentTab = TAB_REMINDERS;
     private long selectedTagId = 0L;
     private String searchQuery = "";
@@ -94,6 +95,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this, false);
+        appliedThemeMode = SettingsStore.getThemeMode(this);
         super.onCreate(savedInstanceState);
         repo = ReminderRepository.getInstance(this);
 
@@ -126,6 +129,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (SettingsStore.getThemeMode(this) != appliedThemeMode) {
+            recreate();
+            return;
+        }
         IntentFilter filter = new IntentFilter(RemindApp.ACTION_DATA_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(dataChangedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -178,6 +185,10 @@ public class MainActivity extends Activity {
         tagline.setTextColor(UiTheme.textSecondary(this));
         titleCol.addView(tagline);
         topBar.addView(titleCol);
+
+        ImageButton themeBtn = makeIconButton(R.drawable.ic_theme, "Switch Light / Dark Mode");
+        themeBtn.setOnClickListener(v -> toggleThemeMode());
+        topBar.addView(themeBtn);
 
         ImageButton searchBtn = makeIconButton(R.drawable.ic_search, "Search");
         searchBtn.setOnClickListener(v -> toggleSearch());
@@ -402,6 +413,17 @@ public class MainActivity extends Activity {
             tv.setTextColor(UiTheme.textSecondary(this));
             tv.setBackground(null);
         }
+    }
+
+    private void toggleThemeMode() {
+        AppSettings s = SettingsStore.load(this);
+        boolean currentlyDark = UiTheme.isDark(this);
+        s.themeMode = currentlyDark ? AppSettings.THEME_LIGHT : AppSettings.THEME_DARK;
+        SettingsStore.save(this, s);
+        Toast.makeText(this,
+                s.themeMode == AppSettings.THEME_DARK ? "Dark Mode" : "Light Mode",
+                Toast.LENGTH_SHORT).show();
+        recreate();
     }
 
     private void toggleSearch() {

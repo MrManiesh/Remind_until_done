@@ -46,6 +46,7 @@ public class QuickAddActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this, true);
         super.onCreate(savedInstanceState);
         repo = ReminderRepository.getInstance(this);
 

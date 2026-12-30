@@ -90,9 +90,9 @@ public class AppDatabaseHelper extends SQLiteOpenHelper {
     }
 
     public static void seedDefaultTags(SQLiteDatabase db) {
-        insertDefaultTag(db, "Idea", 0xFF6366F1); // Indigo
-        insertDefaultTag(db, "Task", 0xFF0D9488); // Teal
-        insertDefaultTag(db, "Read", 0xFFD97706); // Amber
+        insertDefaultTag(db, "Idea", 0xFFFF5A36); // Coral Orange
+        insertDefaultTag(db, "Task", 0xFF12B896); // Mint Teal
+        insertDefaultTag(db, "Read", 0xFFF59E0B); // Warm Amber
     }
 
     private static void insertDefaultTag(SQLiteDatabase db, String name, int colorHex) {

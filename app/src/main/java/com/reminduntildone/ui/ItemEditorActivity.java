@@ -78,6 +78,7 @@ public class ItemEditorActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this, false);
         super.onCreate(savedInstanceState);
         repo = ReminderRepository.getInstance(this);
 

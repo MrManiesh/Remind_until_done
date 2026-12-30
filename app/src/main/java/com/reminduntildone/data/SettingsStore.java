@@ -14,8 +14,15 @@ public final class SettingsStore {
     private static final String KEY_QUIET_END = "quiet_end_minutes";
     private static final String KEY_RESUME_AFTER_QUIET = "resume_after_quiet";
     private static final String KEY_MAX_RETRY = "max_retry_count";
+    private static final String KEY_THEME_MODE = "theme_mode";
 
     private SettingsStore() {}
+
+    public static int getThemeMode(Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getInt(KEY_THEME_MODE, AppSettings.THEME_SYSTEM);
+    }
 
     public static AppSettings load(Context context) {
         SharedPreferences prefs = context.getApplicationContext()
@@ -28,6 +35,7 @@ public final class SettingsStore {
         s.quietEndMinutes = prefs.getInt(KEY_QUIET_END, 7 * 60);
         s.resumeAfterQuietHours = prefs.getBoolean(KEY_RESUME_AFTER_QUIET, false);
         s.maxRetryCount = prefs.getInt(KEY_MAX_RETRY, 6);
+        s.themeMode = prefs.getInt(KEY_THEME_MODE, AppSettings.THEME_SYSTEM);
         return s;
     }
 
@@ -42,6 +50,7 @@ public final class SettingsStore {
                 .putInt(KEY_QUIET_END, s.quietEndMinutes)
                 .putBoolean(KEY_RESUME_AFTER_QUIET, s.resumeAfterQuietHours)
                 .putInt(KEY_MAX_RETRY, s.maxRetryCount)
+                .putInt(KEY_THEME_MODE, s.themeMode)
                 .apply();
     }
 }

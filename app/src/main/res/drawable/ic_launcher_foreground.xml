@@ -3,14 +3,40 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Bell + bold check mark -->
+    <!-- Hard offset charcoal drop shadow -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,26 C43,26 35,34 35,45 L35,61 L29,67 L29,71 L79,71 L79,67 L73,61 L73,45 C73,34 65,26 54,26 Z" />
+        android:fillColor="#18181B"
+        android:pathData="M56,28 C44,28 36,36 36,48 L36,63 L30,69 L30,74 L82,74 L82,69 L76,63 L76,48 C76,36 68,28 56,28 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M48,74 A6,6 0 0,0 60,74 Z" />
+        android:fillColor="#18181B"
+        android:pathData="M49,76 A7,7 0 0,0 63,76 Z" />
+    <!-- Coral-orange bell with thick charcoal outline -->
     <path
-        android:fillColor="#0D9488"
-        android:pathData="M49,57 L41,49 L44.5,45.5 L49,50 L63.5,35.5 L67,39 Z" />
+        android:fillColor="#FF5A36"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M53,26 C41.5,26 34,34 34,46 L34,60.5 L28,66.5 L28,71 L78,71 L78,66.5 L72,60.5 L72,46 C72,34 64.5,26 53,26 Z" />
+    <path
+        android:fillColor="#FF5A36"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3.2"
+        android:pathData="M47,71 A6,6 0 0,0 59,71 Z" />
+    <!-- Mint-teal checkmark badge shadow + circle -->
+    <path
+        android:fillColor="#18181B"
+        android:pathData="M71,56 A13,13 0 1,0 71,82 A13,13 0 1,0 71,56 Z" />
+    <path
+        android:fillColor="#14C9A3"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3.2"
+        android:pathData="M68,53 A13,13 0 1,0 68,79 A13,13 0 1,0 68,53 Z" />
+    <!-- Crisp checkmark -->
+    <path
+        android:strokeColor="#18181B"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M61.5,66.5 L66,71 L75,61.5" />
 </vector>

@@ -42,7 +42,7 @@ public final class NotificationHelper {
         primary.setDescription("Scheduled reminder alerts");
         primary.enableVibration(true);
         primary.enableLights(true);
-        primary.setLightColor(Color.parseColor("#4F46E5"));
+        primary.setLightColor(Color.parseColor("#FF5A36"));
         nm.createNotificationChannel(primary);
 
         NotificationChannel retry = new NotificationChannel(
@@ -133,7 +133,7 @@ public final class NotificationHelper {
                 .setContentTitle(item.title)
                 .setContentText(contentText)
                 .setSubText(meta.toString())
-                .setColor(tag != null ? tag.colorHex : 0xFF4F46E5)
+                .setColor(tag != null ? tag.colorHex : 0xFFFF5A36)
                 .setContentIntent(contentPi)
                 .setDeleteIntent(deletePi)
                 .setOngoing(item.isSticky)
