@@ -1,3 +1,3 @@
-- Added Telegram-style Photo & Video sheet combining Camera capture (Take Photo / Record Video) with a live Recent Gallery grid and Browse All Albums
+- Added Photos & Video picker sheet combining Take Photo, Record Video, a Recent Gallery grid, and Browse All Albums
 - Added 1-tap Voice Memo recording attachments and built-in Video & Audio playback
 - Added photo thumbnails on Inbox, Reminder, and Editor cards
