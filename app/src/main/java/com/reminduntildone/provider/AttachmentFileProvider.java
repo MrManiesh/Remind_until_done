@@ -2,6 +2,7 @@ package com.reminduntildone.provider;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
@@ -26,30 +27,57 @@ public class AttachmentFileProvider extends ContentProvider {
                 .build();
     }
 
+    public static File getCaptureFile(Context context, String fileName) {
+        if (fileName == null || fileName.contains("..") || fileName.contains("/")) return null;
+        File dir = new File(context.getApplicationContext().getCacheDir(), "capture");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return new File(dir, fileName);
+    }
+
+    public static Uri uriForCaptureName(String fileName) {
+        return new Uri.Builder()
+                .scheme("content")
+                .authority(AUTHORITY)
+                .appendPath("capture")
+                .appendPath(fileName)
+                .build();
+    }
+
     @Override
     public boolean onCreate() {
         return true;
     }
 
-    private File resolveFile(Uri uri) throws FileNotFoundException {
+    private File resolveFile(Uri uri, boolean mustExist) throws FileNotFoundException {
         if (getContext() == null) throw new FileNotFoundException("No context");
         java.util.List<String> segments = uri.getPathSegments();
-        if (segments.size() != 2 || !"attachments".equals(segments.get(0))) {
+        if (segments.size() != 2) {
             throw new FileNotFoundException("Invalid path");
         }
+        String folder = segments.get(0);
         String fileName = segments.get(1);
-        File f = AttachmentStorage.getInternalFile(getContext(), fileName);
-        if (f == null || !f.exists() || !f.isFile()) {
-            throw new FileNotFoundException("File not found: " + fileName);
+        File f;
+        if ("attachments".equals(folder)) {
+            f = AttachmentStorage.getInternalFile(getContext(), fileName);
+            if (f == null || (mustExist && (!f.exists() || !f.isFile()))) {
+                throw new FileNotFoundException("File not found: " + fileName);
+            }
+            return f;
+        } else if ("capture".equals(folder)) {
+            f = getCaptureFile(getContext(), fileName);
+            if (f == null) throw new FileNotFoundException("Invalid capture path");
+            return f;
         }
-        return f;
+        throw new FileNotFoundException("Unknown folder: " + folder);
     }
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file;
         try {
-            file = resolveFile(uri);
+            file = resolveFile(uri, true);
         } catch (FileNotFoundException e) {
             return null;
         }
@@ -89,25 +117,30 @@ public class AttachmentFileProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"r".equals(mode)) {
+        java.util.List<String> segments = uri.getPathSegments();
+        boolean isCapture = segments.size() == 2 && "capture".equals(segments.get(0));
+        if (!isCapture && !"r".equals(mode)) {
             throw new FileNotFoundException("Read-only provider");
         }
-        File file = resolveFile(uri);
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        File file = resolveFile(uri, !isCapture);
+        int pfdMode = isCapture
+                ? ParcelFileDescriptor.parseMode(mode)
+                : ParcelFileDescriptor.MODE_READ_ONLY;
+        return ParcelFileDescriptor.open(file, pfdMode);
     }
 
     @Override
     public Uri insert(Uri uri, ContentValues values) {
-        throw new UnsupportedOperationException("Read-only");
+        throw new UnsupportedOperationException("Unsupported");
     }
 
     @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
-        throw new UnsupportedOperationException("Read-only");
+        throw new UnsupportedOperationException("Unsupported");
     }
 
     @Override
     public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
-        throw new UnsupportedOperationException("Read-only");
+        throw new UnsupportedOperationException("Unsupported");
     }
 }

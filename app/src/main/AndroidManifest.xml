@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -54,6 +58,12 @@
             android:exported="false"
             android:label="Attachment Preview"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.MediaPickerActivity"
+            android:exported="false"
+            android:label="@string/media_picker_title"
+            android:theme="@style/Theme.RemindUntilDone.Dialog" />
 
         <activity
             android:name=".ui.AlarmAlertActivity"

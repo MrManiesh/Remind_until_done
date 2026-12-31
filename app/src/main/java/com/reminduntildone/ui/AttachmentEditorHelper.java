@@ -168,6 +168,77 @@ public final class AttachmentEditorHelper {
                 .show();
     }
 
+    public static void promptCapturedMedia(Context ctx, File captureFile, String mimeType, OnAttachmentCreated listener) {
+        if (captureFile == null || !captureFile.exists() || captureFile.length() <= 0) {
+            return;
+        }
+        String sizeStr = AttachmentStorage.formatSize(captureFile.length());
+
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiTheme.dp(ctx, 20);
+        root.setPadding(pad, UiTheme.dp(ctx, 12), pad, UiTheme.dp(ctx, 4));
+
+        TextView fileTv = new TextView(ctx);
+        fileTv.setText(captureFile.getName());
+        fileTv.setTextSize(15f);
+        fileTv.setTextColor(UiTheme.textPrimary(ctx));
+        root.addView(fileTv);
+
+        if (!sizeStr.isEmpty()) {
+            TextView sizeTv = new TextView(ctx);
+            sizeTv.setText(ctx.getString(R.string.att_size_hint, sizeStr));
+            sizeTv.setTextSize(12.5f);
+            sizeTv.setTextColor(UiTheme.textSecondary(ctx));
+            root.addView(sizeTv);
+        }
+
+        EditText contextEt = new EditText(ctx);
+        contextEt.setHint(ctx.getString(R.string.att_ctx_hint));
+        LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        etLp.topMargin = UiTheme.dp(ctx, 12);
+        root.addView(contextEt, etLp);
+
+        new AlertDialog.Builder(ctx)
+                .setTitle(R.string.att_dialog_title)
+                .setView(root)
+                .setPositiveButton(R.string.att_btn_attach, (d, w) -> {
+                    String attUuid = UUID.randomUUID().toString();
+                    String storedName = attUuid + "_" + captureFile.getName();
+                    File dest = new File(AttachmentStorage.getAttachmentsDir(ctx), storedName);
+                    try (FileInputStream in = new FileInputStream(captureFile);
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(dest)) {
+                        byte[] buf = new byte[8192];
+                        int len;
+                        while ((len = in.read(buf)) != -1) {
+                            out.write(buf, 0, len);
+                        }
+                        out.flush();
+                    } catch (Exception e) {
+                        Toast.makeText(ctx, e.getMessage(), Toast.LENGTH_LONG).show();
+                        return;
+                    } finally {
+                        //noinspection ResultOfMethodCallIgnored
+                        captureFile.delete();
+                    }
+                    Attachment att = new Attachment();
+                    att.uuid = attUuid;
+                    att.type = Attachment.Type.INTERNAL_COPY;
+                    att.displayName = captureFile.getName();
+                    att.uriOrPath = storedName;
+                    att.mimeType = mimeType;
+                    att.contextNote = contextEt.getText().toString().trim();
+                    att.createdAt = System.currentTimeMillis();
+                    listener.onCreated(att);
+                })
+                .setNegativeButton(R.string.btn_cancel, (d, w) -> {
+                    //noinspection ResultOfMethodCallIgnored
+                    captureFile.delete();
+                })
+                .show();
+    }
+
     public static void promptRecordVoiceMemo(Activity activity, OnAttachmentCreated listener) {
         String attUuid = UUID.randomUUID().toString();
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());

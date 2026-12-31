@@ -120,6 +120,15 @@
     <string name="voice_err_start">ऑडियो रिकॉर्डिंग शुरू नहीं हो सकी।</string>
     <string name="player_play">चलाएं</string>
     <string name="player_pause">रोकें</string>
+    <string name="media_picker_title">फ़ोटो या वीडियो</string>
+    <string name="media_take_photo">फ़ोटो खींचें</string>
+    <string name="media_record_video">वीडियो रिकॉर्ड करें</string>
+    <string name="media_browse_albums">सभी एल्बम देखें</string>
+    <string name="media_grant_gallery">यहाँ हाल की फ़ोटो और वीडियो देखने के लिए गैलरी अनुमति दें</string>
+    <string name="media_btn_grant">गैलरी दिखाएं</string>
+    <string name="media_empty_gallery">कोई हाल की फ़ोटो या वीडियो नहीं मिली। कैमरा या सभी एल्बम इस्तेमाल करें।</string>
+    <string name="media_no_camera">कैमरा ऐप उपलब्ध नहीं है</string>
+    <string name="media_video_badge">वीडियो</string>
     <string name="att_dialog_title">फ़ाइल जोड़ें</string>
     <string name="att_copy_opt">ऐप में कॉपी सेव करें (सुझाया गया — मूल फ़ाइल हटने पर भी सुरक्षित)</string>
     <string name="att_ref_opt">सिर्फ़ लोकल लिंक रखें (अतिरिक्त स्टोरेज नहीं लगेगा)</string>

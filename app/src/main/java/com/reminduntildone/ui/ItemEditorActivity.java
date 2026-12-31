@@ -913,23 +913,7 @@ public class ItemEditorActivity extends Activity {
     }
 
     private void openMediaPicker() {
-        Intent i;
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            i = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
-            i.setType("*/*");
-        } else {
-            i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
-            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-        }
-        try {
-            startActivityForResult(i, REQ_PICK_MEDIA);
-        } catch (Exception e) {
-            Intent fallback = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-            fallback.setType("image/* video/*");
-            startActivityForResult(fallback, REQ_PICK_MEDIA);
-        }
+        startActivityForResult(new Intent(this, MediaPickerActivity.class), REQ_PICK_MEDIA);
     }
 
     private void startVoiceMemoFlow() {
@@ -967,13 +951,34 @@ public class ItemEditorActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if ((requestCode == REQ_PICK_FILE || requestCode == REQ_PICK_MEDIA)
-                && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (resultCode != RESULT_OK || data == null) return;
+
+        if (requestCode == REQ_PICK_FILE && data.getData() != null) {
             Uri uri = data.getData();
             AttachmentEditorHelper.promptForPickedFile(this, uri, att -> {
                 attachments.add(att);
                 refreshAttachmentsList();
             });
+        } else if (requestCode == REQ_PICK_MEDIA) {
+            String uriStr = data.getStringExtra(MediaPickerActivity.EXTRA_RESULT_URI);
+            String capPath = data.getStringExtra(MediaPickerActivity.EXTRA_CAPTURE_PATH);
+            String capMime = data.getStringExtra(MediaPickerActivity.EXTRA_CAPTURE_MIME);
+            if (uriStr != null) {
+                AttachmentEditorHelper.promptForPickedFile(this, Uri.parse(uriStr), att -> {
+                    attachments.add(att);
+                    refreshAttachmentsList();
+                });
+            } else if (capPath != null) {
+                AttachmentEditorHelper.promptCapturedMedia(
+                        this,
+                        new java.io.File(capPath),
+                        capMime != null ? capMime : "image/jpeg",
+                        att -> {
+                            attachments.add(att);
+                            refreshAttachmentsList();
+                        }
+                );
+            }
         }
     }
 

@@ -120,6 +120,15 @@
     <string name="voice_err_start">Could not start audio recording.</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
+    <string name="media_picker_title">Photo or Video</string>
+    <string name="media_take_photo">Take Photo</string>
+    <string name="media_record_video">Record Video</string>
+    <string name="media_browse_albums">Browse All Albums</string>
+    <string name="media_grant_gallery">Allow gallery access to show recent photos &amp; videos right here</string>
+    <string name="media_btn_grant">Show Recent Gallery</string>
+    <string name="media_empty_gallery">No recent photos or videos found. Use Camera or Browse All Albums.</string>
+    <string name="media_no_camera">No camera app available</string>
+    <string name="media_video_badge">VIDEO</string>
     <string name="att_dialog_title">Attach File</string>
     <string name="att_copy_opt">Save internal copy (Recommended — works even if original moves)</string>
     <string name="att_ref_opt">Keep local reference (no extra storage used)</string>
