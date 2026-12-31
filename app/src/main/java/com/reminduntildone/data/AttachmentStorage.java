@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -68,6 +69,65 @@ public final class AttachmentStorage {
         return (last != null && !last.trim().isEmpty()) ? last.trim() : "Attachment";
     }
 
+    public static long queryFileSizeBytes(Context context, Uri uri) {
+        ContentResolver cr = context.getContentResolver();
+        try (Cursor cursor = cr.query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int idx = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (idx >= 0 && !cursor.isNull(idx)) {
+                    return cursor.getLong(idx);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return -1L;
+    }
+
+    public static String formatSize(long bytes) {
+        if (bytes < 0) return "";
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    public static boolean isImage(Attachment att) {
+        if (att == null) return false;
+        String m = att.mimeType != null ? att.mimeType.toLowerCase(Locale.US) : "";
+        String n = att.displayName != null ? att.displayName.toLowerCase(Locale.US) : "";
+        return m.startsWith("image/") || n.endsWith(".jpg") || n.endsWith(".jpeg")
+                || n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".gif");
+    }
+
+    public static boolean isVideo(Attachment att) {
+        if (att == null) return false;
+        String m = att.mimeType != null ? att.mimeType.toLowerCase(Locale.US) : "";
+        String n = att.displayName != null ? att.displayName.toLowerCase(Locale.US) : "";
+        return m.startsWith("video/") || n.endsWith(".mp4") || n.endsWith(".mkv")
+                || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".mov");
+    }
+
+    public static boolean isAudio(Attachment att) {
+        if (att == null) return false;
+        String m = att.mimeType != null ? att.mimeType.toLowerCase(Locale.US) : "";
+        String n = att.displayName != null ? att.displayName.toLowerCase(Locale.US) : "";
+        return m.startsWith("audio/") || n.endsWith(".m4a") || n.endsWith(".aac")
+                || n.endsWith(".mp3") || n.endsWith(".ogg") || n.endsWith(".wav");
+    }
+
+    public static boolean isPdf(Attachment att) {
+        if (att == null) return false;
+        String m = att.mimeType != null ? att.mimeType.toLowerCase(Locale.US) : "";
+        String n = att.displayName != null ? att.displayName.toLowerCase(Locale.US) : "";
+        return m.equals("application/pdf") || n.endsWith(".pdf");
+    }
+
+    public static boolean isText(Attachment att) {
+        if (att == null) return false;
+        String m = att.mimeType != null ? att.mimeType.toLowerCase(Locale.US) : "";
+        String n = att.displayName != null ? att.displayName.toLowerCase(Locale.US) : "";
+        return m.startsWith("text/") || n.endsWith(".txt") || n.endsWith(".md") || n.endsWith(".json");
+    }
+
     public static String resolveMimeType(Context context, Uri uri, String displayName) {
         String mime = context.getContentResolver().getType(uri);
         if (mime != null && !mime.isEmpty()) return mime;
@@ -100,6 +160,12 @@ public final class AttachmentStorage {
 
         if (saveInternalCopy) {
             String safeBase = displayName.replaceAll("[^a-zA-Z0-9._-]", "_");
+            if (!safeBase.contains(".") && mimeType != null && mimeType.contains("/")) {
+                String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
+                if (ext != null && !ext.isEmpty()) {
+                    safeBase = safeBase + "." + ext;
+                }
+            }
             if (safeBase.length() > 64) {
                 safeBase = safeBase.substring(safeBase.length() - 64);
             }

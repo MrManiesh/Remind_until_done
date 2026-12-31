@@ -7,8 +7,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfRenderer;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.view.Gravity;
 import android.view.View;
@@ -16,9 +19,12 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.MediaController;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.VideoView;
 
 import com.reminduntildone.R;
 import com.reminduntildone.RemindApp;
@@ -32,6 +38,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public class AttachmentViewerActivity extends Activity {
     public static final String EXTRA_ITEM_ID = "item_id";
@@ -41,6 +48,11 @@ public class AttachmentViewerActivity extends Activity {
     private ReminderRepository repo;
 
     private ImageView imageView;
+    private VideoView videoView;
+    private LinearLayout audioPlayerCard;
+    private TextView audioPlayBtn;
+    private SeekBar audioSeekBar;
+    private TextView audioTimeTv;
     private TextView textContentView;
     private ScrollView textScroll;
     private LinearLayout pdfControls;
@@ -50,6 +62,10 @@ public class AttachmentViewerActivity extends Activity {
     private ParcelFileDescriptor pdfPfd;
     private PdfRenderer pdfRenderer;
     private int currentPage = 0;
+
+    private MediaPlayer mediaPlayer;
+    private final Handler audioHandler = new Handler(Looper.getMainLooper());
+    private boolean userSeeking = false;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -83,7 +99,14 @@ public class AttachmentViewerActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        audioHandler.removeCallbacksAndMessages(null);
         try {
+            if (mediaPlayer != null) {
+                if (mediaPlayer.isPlaying()) mediaPlayer.stop();
+                mediaPlayer.release();
+                mediaPlayer = null;
+            }
+            if (videoView != null) videoView.stopPlayback();
             if (pdfRenderer != null) pdfRenderer.close();
             if (pdfPfd != null) pdfPfd.close();
         } catch (Exception ignored) {
@@ -132,12 +155,70 @@ public class AttachmentViewerActivity extends Activity {
         root.addView(topBar);
 
         android.widget.FrameLayout viewerFrame = new android.widget.FrameLayout(this);
+
         imageView = new ImageView(this);
         imageView.setAdjustViewBounds(true);
         imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         imageView.setPadding(hPad, hPad, hPad, hPad);
         imageView.setVisibility(View.GONE);
         viewerFrame.addView(imageView, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        videoView = new VideoView(this);
+        videoView.setVisibility(View.GONE);
+        android.widget.FrameLayout.LayoutParams vLp = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        vLp.gravity = Gravity.CENTER;
+        viewerFrame.addView(videoView, vLp);
+
+        audioPlayerCard = new LinearLayout(this);
+        audioPlayerCard.setOrientation(LinearLayout.VERTICAL);
+        audioPlayerCard.setGravity(Gravity.CENTER);
+        audioPlayerCard.setPadding(UiTheme.dp(this, 24), UiTheme.dp(this, 24), UiTheme.dp(this, 24), UiTheme.dp(this, 24));
+        audioPlayerCard.setVisibility(View.GONE);
+
+        LinearLayout innerAudio = new LinearLayout(this);
+        innerAudio.setOrientation(LinearLayout.VERTICAL);
+        innerAudio.setBackground(UiTheme.cardDrawable(this, UiTheme.bgCard(this), UiTheme.borderSubtle(this), 18));
+        int ap = UiTheme.dp(this, 18);
+        innerAudio.setPadding(ap, ap, ap, ap);
+
+        TextView audioTitleTv = new TextView(this);
+        audioTitleTv.setText(attachment.displayName);
+        audioTitleTv.setTextSize(15f);
+        audioTitleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        audioTitleTv.setTextColor(UiTheme.textPrimary(this));
+        innerAudio.addView(audioTitleTv);
+
+        audioTimeTv = new TextView(this);
+        audioTimeTv.setText("00:00 / 00:00");
+        audioTimeTv.setTextSize(13f);
+        audioTimeTv.setTextColor(UiTheme.textSecondary(this));
+        LinearLayout.LayoutParams atp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        atp.topMargin = UiTheme.dp(this, 8);
+        innerAudio.addView(audioTimeTv, atp);
+
+        audioSeekBar = new SeekBar(this);
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbp.topMargin = UiTheme.dp(this, 12);
+        sbp.bottomMargin = UiTheme.dp(this, 12);
+        innerAudio.addView(audioSeekBar, sbp);
+
+        audioPlayBtn = new TextView(this);
+        audioPlayBtn.setText(R.string.player_play);
+        audioPlayBtn.setGravity(Gravity.CENTER);
+        audioPlayBtn.setTextSize(15f);
+        audioPlayBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        audioPlayBtn.setTextColor(0xFFFFFFFF);
+        audioPlayBtn.setBackground(UiTheme.rippleCard(this, UiTheme.primary(this), 0, 12));
+        audioPlayBtn.setPadding(UiTheme.dp(this, 16), UiTheme.dp(this, 11), UiTheme.dp(this, 16), UiTheme.dp(this, 11));
+        audioPlayBtn.setOnClickListener(v -> toggleAudioPlayback());
+        innerAudio.addView(audioPlayBtn);
+        audioPlayerCard.addView(innerAudio, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        viewerFrame.addView(audioPlayerCard, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         textScroll = new ScrollView(this);
@@ -235,11 +316,8 @@ public class AttachmentViewerActivity extends Activity {
     }
 
     private void loadContent() {
-        String mime = attachment.mimeType != null ? attachment.mimeType.toLowerCase() : "";
-        String name = attachment.displayName != null ? attachment.displayName.toLowerCase() : "";
-
         try {
-            if (mime.startsWith("image/") || name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")) {
+            if (AttachmentStorage.isImage(attachment)) {
                 try (InputStream is = openStream()) {
                     Bitmap bmp = BitmapFactory.decodeStream(is);
                     if (bmp != null) {
@@ -248,7 +326,25 @@ public class AttachmentViewerActivity extends Activity {
                         return;
                     }
                 }
-            } else if (mime.equals("application/pdf") || name.endsWith(".pdf")) {
+            } else if (AttachmentStorage.isVideo(attachment)) {
+                videoView.setVisibility(View.VISIBLE);
+                MediaController mc = new MediaController(this);
+                mc.setAnchorView(videoView);
+                videoView.setMediaController(mc);
+                if (attachment.type == Attachment.Type.INTERNAL_COPY) {
+                    File f = AttachmentStorage.getInternalFile(this, attachment.uriOrPath);
+                    if (f == null || !f.exists()) throw new IllegalStateException("Video missing");
+                    videoView.setVideoPath(f.getAbsolutePath());
+                } else {
+                    videoView.setVideoURI(resolveUri());
+                }
+                videoView.setOnPreparedListener(mp -> videoView.start());
+                return;
+            } else if (AttachmentStorage.isAudio(attachment)) {
+                audioPlayerCard.setVisibility(View.VISIBLE);
+                initAudioPlayer();
+                return;
+            } else if (AttachmentStorage.isPdf(attachment)) {
                 if (attachment.type == Attachment.Type.INTERNAL_COPY) {
                     File f = AttachmentStorage.getInternalFile(this, attachment.uriOrPath);
                     if (f != null && f.exists()) {
@@ -266,7 +362,7 @@ public class AttachmentViewerActivity extends Activity {
                         return;
                     }
                 }
-            } else if (mime.startsWith("text/") || name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".json")) {
+            } else if (AttachmentStorage.isText(attachment)) {
                 StringBuilder sb = new StringBuilder();
                 try (InputStream is = openStream();
                      BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
@@ -283,6 +379,67 @@ public class AttachmentViewerActivity extends Activity {
         }
         AttachmentOpener.openExternal(this, attachment);
         finish();
+    }
+
+    private void initAudioPlayer() throws Exception {
+        mediaPlayer = new MediaPlayer();
+        if (attachment.type == Attachment.Type.INTERNAL_COPY) {
+            File f = AttachmentStorage.getInternalFile(this, attachment.uriOrPath);
+            if (f == null || !f.exists()) throw new IllegalStateException("Audio missing");
+            mediaPlayer.setDataSource(f.getAbsolutePath());
+        } else {
+            mediaPlayer.setDataSource(this, resolveUri());
+        }
+        mediaPlayer.prepare();
+        int dur = Math.max(1, mediaPlayer.getDuration());
+        audioSeekBar.setMax(dur);
+        audioTimeTv.setText("00:00 / " + fmtMs(dur));
+        mediaPlayer.setOnCompletionListener(mp -> {
+            audioPlayBtn.setText(R.string.player_play);
+            audioSeekBar.setProgress(0);
+            audioTimeTv.setText("00:00 / " + fmtMs(dur));
+        });
+        audioSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser && mediaPlayer != null) {
+                    audioTimeTv.setText(fmtMs(progress) + " / " + fmtMs(dur));
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { userSeeking = true; }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                userSeeking = false;
+                if (mediaPlayer != null) mediaPlayer.seekTo(seekBar.getProgress());
+            }
+        });
+        audioHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (mediaPlayer != null) {
+                    if (!userSeeking && mediaPlayer.isPlaying()) {
+                        int pos = mediaPlayer.getCurrentPosition();
+                        audioSeekBar.setProgress(pos);
+                        audioTimeTv.setText(fmtMs(pos) + " / " + fmtMs(dur));
+                    }
+                    audioHandler.postDelayed(this, 250L);
+                }
+            }
+        });
+    }
+
+    private void toggleAudioPlayback() {
+        if (mediaPlayer == null) return;
+        if (mediaPlayer.isPlaying()) {
+            mediaPlayer.pause();
+            audioPlayBtn.setText(R.string.player_play);
+        } else {
+            mediaPlayer.start();
+            audioPlayBtn.setText(R.string.player_pause);
+        }
+    }
+
+    private String fmtMs(int ms) {
+        int secs = Math.max(0, ms / 1000);
+        return String.format(Locale.US, "%02d:%02d", secs / 60, secs % 60);
     }
 
     private InputStream openStream() throws Exception {

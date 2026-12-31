@@ -13,8 +13,8 @@ APK_RELEASE_DIR="${BUILD_DIR}/outputs/apk/release"
 KEYSTORE="${HOME}/.android/debug.keystore"
 REL_ENV="${HOME}/.android/remind-until-done-release.env"
 
-VERSION_CODE=4
-VERSION_NAME="1.3.0"
+VERSION_CODE=5
+VERSION_NAME="1.4.0"
 
 if [ ! -f "$SDK_JAR" ]; then
     echo "ERROR: Android SDK jar not found at $SDK_JAR"

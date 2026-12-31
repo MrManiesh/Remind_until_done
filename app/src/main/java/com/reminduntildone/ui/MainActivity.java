@@ -1141,7 +1141,8 @@ public class MainActivity extends Activity {
 
     private View buildAttachmentPill(Attachment att) {
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
         box.setBackground(UiTheme.rippleCard(this, UiTheme.bgCardAlt(this), UiTheme.borderSubtle(this), 10));
         int p = UiTheme.dp(this, 8);
         box.setPadding(UiTheme.dp(this, 10), p, UiTheme.dp(this, 10), p);
@@ -1151,26 +1152,37 @@ public class MainActivity extends Activity {
         box.setLayoutParams(lp);
         box.setOnClickListener(v -> AttachmentOpener.open(this, att));
 
-        String kind = att.type == Attachment.Type.WEB_LINK ? getString(R.string.att_kind_link)
-                : (att.type == Attachment.Type.INTERNAL_COPY
-                ? getString(R.string.att_kind_saved_copy)
-                : getString(R.string.att_kind_file_ref));
+        android.graphics.Bitmap thumb = AttachmentEditorHelper.loadSmallThumbnail(this, att, UiTheme.dp(this, 38));
+        if (thumb != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(thumb);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            int ts = UiTheme.dp(this, 38);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ts, ts);
+            tlp.rightMargin = UiTheme.dp(this, 10);
+            box.addView(iv, tlp);
+        }
 
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+
+        String kind = AttachmentEditorHelper.formatKindLabel(this, att);
         TextView nameTv = new TextView(this);
         nameTv.setText(kind + " · " + att.displayName);
         nameTv.setTextSize(12.5f);
         nameTv.setTypeface(Typeface.DEFAULT_BOLD);
         nameTv.setTextColor(UiTheme.primary(this));
         nameTv.setSingleLine(true);
-        box.addView(nameTv);
+        col.addView(nameTv);
 
         if (att.contextNote != null && !att.contextNote.trim().isEmpty()) {
             TextView ctxTv = new TextView(this);
             ctxTv.setText(getString(R.string.att_left_off, att.contextNote.trim()));
             ctxTv.setTextSize(12f);
             ctxTv.setTextColor(UiTheme.textSecondary(this));
-            box.addView(ctxTv);
+            col.addView(ctxTv);
         }
+        box.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return box;
     }
 

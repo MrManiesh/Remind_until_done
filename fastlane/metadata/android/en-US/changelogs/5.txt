@@ -1,0 +1,5 @@
+- Added direct Gallery / Photos picker (+ Photo / Video, and in + File chooser)
+- Added 1-tap Voice Memo recording attachments
+- Added built-in Video player and Audio / Voice Memo player with "Where I left off" notes
+- Added image thumbnails on Inbox and Reminder cards
+- Added video/* and audio/* Share Sheet support

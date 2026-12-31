@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
 
+import com.reminduntildone.data.AttachmentStorage;
 import com.reminduntildone.model.Attachment;
 import com.reminduntildone.provider.AttachmentFileProvider;
 
@@ -18,13 +19,11 @@ public final class AttachmentOpener {
             openExternal(context, att);
             return;
         }
-        String mime = att.mimeType != null ? att.mimeType.toLowerCase() : "";
-        String name = att.displayName != null ? att.displayName.toLowerCase() : "";
-        boolean supportsBuiltinPreview = mime.startsWith("image/")
-                || mime.startsWith("text/")
-                || mime.equals("application/pdf")
-                || name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")
-                || name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".pdf");
+        boolean supportsBuiltinPreview = AttachmentStorage.isImage(att)
+                || AttachmentStorage.isVideo(att)
+                || AttachmentStorage.isAudio(att)
+                || AttachmentStorage.isPdf(att)
+                || AttachmentStorage.isText(att);
 
         if (supportsBuiltinPreview && att.itemId > 0) {
             Intent viewer = new Intent(context, AttachmentViewerActivity.class);

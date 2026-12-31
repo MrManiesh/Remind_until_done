@@ -48,6 +48,8 @@ public class ItemEditorActivity extends Activity {
     public static final String EXTRA_INITIAL_TAG_ID = "initial_tag_id";
 
     private static final int REQ_PICK_FILE = 2001;
+    private static final int REQ_PICK_MEDIA = 2002;
+    private static final int REQ_PERM_MIC = 2003;
     private static final int[] RETRY_VALUES = {
             ReminderItem.RETRY_USE_DEFAULT, ReminderItem.RETRY_OFF, 15, 30, 60, 120
     };
@@ -410,17 +412,24 @@ public class ItemEditorActivity extends Activity {
         LinearLayout attCard = makeCard();
         attCard.addView(makeSectionLabel(getString(R.string.att_section)));
 
+        HorizontalScrollView attBtnsScroll = new HorizontalScrollView(this);
+        attBtnsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout attBtnsRow = new LinearLayout(this);
         attBtnsRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView addFileBtn = makeActionChip(getString(R.string.att_btn_file), v -> openFilePicker());
+        TextView addMediaBtn = makeActionChip(getString(R.string.att_btn_media), v -> openMediaPicker());
+        TextView addFileBtn = makeActionChip(getString(R.string.att_btn_file), v -> promptAttachSource());
+        TextView addVoiceBtn = makeActionChip(getString(R.string.att_btn_voice), v -> startVoiceMemoFlow());
         TextView addLinkBtn = makeActionChip(getString(R.string.att_btn_link), v ->
                 AttachmentEditorHelper.promptAddWebLink(this, att -> {
                     attachments.add(att);
                     refreshAttachmentsList();
                 }));
+        attBtnsRow.addView(addMediaBtn);
         attBtnsRow.addView(addFileBtn);
+        attBtnsRow.addView(addVoiceBtn);
         attBtnsRow.addView(addLinkBtn);
-        attCard.addView(attBtnsRow);
+        attBtnsScroll.addView(attBtnsRow);
+        attCard.addView(attBtnsScroll);
 
         attachmentsList = new LinearLayout(this);
         attachmentsList.setOrientation(LinearLayout.VERTICAL);
@@ -781,16 +790,31 @@ public class ItemEditorActivity extends Activity {
             rlp.bottomMargin = UiTheme.dp(this, 8);
             row.setLayoutParams(rlp);
 
-            String kind = att.type == Attachment.Type.WEB_LINK ? getString(R.string.att_kind_web_link)
-                    : (att.type == Attachment.Type.INTERNAL_COPY
-                    ? getString(R.string.att_kind_saved_copy)
-                    : getString(R.string.att_kind_local_ref));
+            String kind = AttachmentEditorHelper.formatKindLabel(this, att);
+            LinearLayout topAttRow = new LinearLayout(this);
+            topAttRow.setOrientation(LinearLayout.HORIZONTAL);
+            topAttRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            android.graphics.Bitmap thumb = AttachmentEditorHelper.loadSmallThumbnail(this, att, UiTheme.dp(this, 44));
+            if (thumb != null) {
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageBitmap(thumb);
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                int ts = UiTheme.dp(this, 44);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ts, ts);
+                tlp.rightMargin = UiTheme.dp(this, 10);
+                topAttRow.addView(iv, tlp);
+            }
+
+            LinearLayout infoCol = new LinearLayout(this);
+            infoCol.setOrientation(LinearLayout.VERTICAL);
+
             TextView nameTv = new TextView(this);
             nameTv.setText(kind + " · " + att.displayName);
             nameTv.setTextSize(13.5f);
             nameTv.setTypeface(Typeface.DEFAULT_BOLD);
             nameTv.setTextColor(UiTheme.textPrimary(this));
-            row.addView(nameTv);
+            infoCol.addView(nameTv);
 
             TextView ctxTv = new TextView(this);
             String noteText = (att.contextNote != null && !att.contextNote.trim().isEmpty())
@@ -802,7 +826,10 @@ public class ItemEditorActivity extends Activity {
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.topMargin = UiTheme.dp(this, 4);
-            row.addView(ctxTv, clp);
+            infoCol.addView(ctxTv, clp);
+
+            topAttRow.addView(infoCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(topAttRow);
 
             LinearLayout btns = new LinearLayout(this);
             btns.setOrientation(LinearLayout.HORIZONTAL);
@@ -868,6 +895,67 @@ public class ItemEditorActivity extends Activity {
         refreshDateTimeButtons();
     }
 
+    private void promptAttachSource() {
+        String[] opts = {
+                getString(R.string.att_pick_gallery),
+                getString(R.string.att_pick_files),
+                getString(R.string.att_pick_voice)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.att_pick_source_title)
+                .setItems(opts, (d, which) -> {
+                    if (which == 0) openMediaPicker();
+                    else if (which == 1) openFilePicker();
+                    else startVoiceMemoFlow();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void openMediaPicker() {
+        Intent i;
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            i = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
+            i.setType("*/*");
+        } else {
+            i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        }
+        try {
+            startActivityForResult(i, REQ_PICK_MEDIA);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            fallback.setType("image/* video/*");
+            startActivityForResult(fallback, REQ_PICK_MEDIA);
+        }
+    }
+
+    private void startVoiceMemoFlow() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_PERM_MIC);
+            return;
+        }
+        AttachmentEditorHelper.promptRecordVoiceMemo(this, att -> {
+            attachments.add(att);
+            refreshAttachmentsList();
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PERM_MIC) {
+            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                startVoiceMemoFlow();
+            } else {
+                Toast.makeText(this, getString(R.string.voice_perm_needed), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     private void openFilePicker() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -879,7 +967,8 @@ public class ItemEditorActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_FILE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if ((requestCode == REQ_PICK_FILE || requestCode == REQ_PICK_MEDIA)
+                && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             AttachmentEditorHelper.promptForPickedFile(this, uri, att -> {
                 attachments.add(att);
